@@ -397,10 +397,13 @@ public sealed class CreateServiceInstallScriptToolAction : ToolAction
 
                         echo download $latestSettingsJsonFileName to $downloadSettingsJsonFileName
 
-                        #rm $downloadSettingsJsonFileName
+                        # the settings file is readable only by its owner (mode 600) from the start: curl creates it with umask 077,
+                        # set only for this curl, because the service user must still read the program files;
+                        # a file that is already there (the archive may have one) would keep its own mode, so it is removed first
+                        rm -f "$downloadSettingsJsonFileName"
 
                         # go back and get the file
-                        if ! curl -sS --fail -u "$user:$pass" "ftp://$ftpSite$directory$latestSettingsJsonFileName" -o "$downloadSettingsJsonFileName"; then
+                        if ! (umask 077 && curl -sS --fail -u "$user:$pass" "ftp://$ftpSite$directory$latestSettingsJsonFileName" -o "$downloadSettingsJsonFileName"); then
                           echo "Settings json file $latestSettingsJsonFileName download failed. process finished!"
                           exit 2
                         fi
@@ -451,6 +454,11 @@ public sealed class CreateServiceInstallScriptToolAction : ToolAction
 
                         echo move files
                         sudo mv -v $expandedFolderName/* $projectInstallFullPath/ > /dev/null 2>&1
+
+                        # the settings file (mode 600 since its download; mv and chown keep it) goes to the service user,
+                        # so only that user can read it; -h: a symlink in its place is changed itself, not its target
+                        echo change owner of $SettingsFileName to $userName
+                        sudo chown -h "$userName" "$projectInstallFullPath/$SettingsFileName"
 
                         {{openPortsCode}}
 

@@ -46,6 +46,34 @@ public sealed class CreateServiceInstallScriptToolActionTests : IDisposable
         Assert.Contains("Kestrel endpoints: none, Open Port is off", script, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Run_SettingsFile_IsDownloadedReadableOnlyByItsOwner()
+    {
+        string script = await CreateScript([]);
+
+        int removeExisting = script.IndexOf("\nrm -f \"$downloadSettingsJsonFileName\"\n", StringComparison.Ordinal);
+        int download = script.IndexOf("\nif ! (umask 077 && curl -sS --fail -u \"$user:$pass\" " +
+                                      "\"ftp://$ftpSite$directory$latestSettingsJsonFileName\" " +
+                                      "-o \"$downloadSettingsJsonFileName\"); then\n", StringComparison.Ordinal);
+        Assert.True(removeExisting > 0 && download > removeExisting);
+        //umask მხოლოდ ამ curl-ს ეხება: პროგრამის ფაილები სერვისის მომხმარებელმა უნდა წაიკითხოს
+        Assert.DoesNotContain("\numask ", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Run_SettingsFile_GoesToTheServiceUserBeforeTheServiceStarts()
+    {
+        string script = await CreateScript([]);
+
+        int moveFiles = script.IndexOf("sudo mv -v $expandedFolderName/*", StringComparison.Ordinal);
+        int changeOwner = script.IndexOf("\nsudo chown -h \"$userName\" \"$projectInstallFullPath/$SettingsFileName\"\n",
+            StringComparison.Ordinal);
+        int serviceStart = script.IndexOf("sudo systemctl start $serviceEnvName.service", StringComparison.Ordinal);
+        Assert.True(moveFiles > 0 && changeOwner > moveFiles && serviceStart > changeOwner);
+        Assert.Contains("\nuserName=svcUser\n", script, StringComparison.Ordinal);
+        Assert.Contains("\nUser=$userName\n", script, StringComparison.Ordinal);
+    }
+
     private async Task<string> CreateScript(int[] ports)
     {
         string scriptFileName = Path.Combine(_folder, "AppInstall.sh");
