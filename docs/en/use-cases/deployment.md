@@ -18,6 +18,28 @@ field of the record, the database parameters and the allowed tools
 included, under a new key. If the target project already has that server
 with that environment, nothing is copied.
 
+To check a server's settings file before an install or update, open the
+server and run `Check App Settings file` (after the fields; projects of
+the `IsDbTools` type have no settings file). It compares the
+`AppSettingsJsonSourceFileName` file, as the upload sends it (with the
+user secrets of a project in its folder), with the `appsettings.json` of
+the solution's main project (`MainProjectName`) plus that project's user
+secrets, and lists keys only, never values:
+
+* **Missing or not filled in the upload file** — keys of `appsettings.json`
+and the user secrets that the upload file lacks (a whole missing section
+is one line with its parameter count), and empty values of the upload
+file. Red when `appsettings.json` or the user secrets have a value, yellow
+when they are empty too.
+* **Extra in the upload file** — keys that `appsettings.json` and the user
+secrets do not have (yellow).
+
+Keys ignore case, and array elements are compared by their shape
+(`Serilog:WriteTo:[]:Args:path`), so a different number of elements is no
+difference. An empty object, array or value of `appsettings.json` is a
+place left for the server's values, so what the upload file has under it
+is not extra.
+
 ## Quick Reference
 
 |Command|Purpose|

@@ -160,6 +160,55 @@ public sealed class ServerInfoCruderTests
             .OfType<ProjectServerToolTaskCliMenuCommand>());
     }
 
+    //the check compares the App Settings Json Source File, so it follows the fields and comes before the tools
+    [Fact]
+    public void GetItemMenu_WhenProjectIsNotDbTools_OffersCheckAppSettingsFileRightAfterTheFields()
+    {
+        // Act
+        List<string> names =
+        [
+            .. CliMenuTestAccess.GetMenuItems(CreateSut().GetItemMenu(ProjectTestData.ProdKey))
+                .Select(x => x.CliMenuCommand.Name)
+        ];
+
+        // Assert
+        int index = names.IndexOf(CheckAppSettingsFileCliMenuCommand.MenuCommandName);
+        Assert.Equal("Open Port", names[index - 1]);
+        Assert.Equal("Select Allow tools...", names[index + 1]);
+    }
+
+    [Fact]
+    public void FillDetailsSubMenu_WhenProjectIsDbTools_DoesNotOfferCheckAppSettingsFile()
+    {
+        // Arrange
+        var project = new ProjectModel { ProjectType = EProjectType.IsDbTools };
+        project.ServerInfos[ProjectTestData.ProdKey] =
+            new ServerInfoModel { ServerName = "PAZISI", EnvironmentName = "Production" };
+        _parameters.Projects[ProjectTestData.Name] = project;
+        var menuSet = new CliMenuSet("Details");
+
+        // Act
+        CreateSut().FillDetailsSubMenu(menuSet, ProjectTestData.ProdKey);
+
+        // Assert
+        Assert.Empty(CliMenuTestAccess.GetMenuItems(menuSet).Select(x => x.CliMenuCommand)
+            .OfType<CheckAppSettingsFileCliMenuCommand>());
+    }
+
+    [Fact]
+    public void FillDetailsSubMenu_WhenServerIsMissing_DoesNotOfferCheckAppSettingsFile()
+    {
+        // Arrange
+        var menuSet = new CliMenuSet("Details");
+
+        // Act
+        CreateSut().FillDetailsSubMenu(menuSet, "NoSuchServer");
+
+        // Assert
+        Assert.Empty(CliMenuTestAccess.GetMenuItems(menuSet).Select(x => x.CliMenuCommand)
+            .OfType<CheckAppSettingsFileCliMenuCommand>());
+    }
+
     [Fact]
     public void GetListMenu_WhenCalled_NamesRecordsAsServers()
     {

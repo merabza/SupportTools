@@ -97,13 +97,21 @@ public sealed class ServerInfoCruder : ParCruder<ServerInfoModel>
 
         base.FillDetailsSubMenu(itemSubMenuSet, itemName);
 
-        //დასაშვები ინსტრუმენტების არჩევა
-        itemSubMenuSet.AddMenuItem(new SelectServerAllowToolsCliMenuCommand(ParametersManager, _projectName, itemName));
-        //პროექტისა და სერვერისათვის შესაძლო ამოცანების ჩამონათვალი (გაშვების შესაძლებლობა)
         var parameters = (SupportToolsParameters)ParametersManager.Parameters;
         ServerInfoModel? server = parameters.GetServerByProject(_projectName, itemName);
         ProjectModel? project = parameters.GetProject(_projectName);
 
+        //App Settings Json Source File-ის შედარება მთავარი პროექტის appsettings.json-თან და User Secrets-თან (ველების
+        //შემდეგ). IsDbTools ტიპის პროექტის სერვერზე ეს ველი არ ჩანს
+        if (server is not null && project is not null && !project.IsDbTools())
+        {
+            itemSubMenuSet.AddMenuItem(
+                new CheckAppSettingsFileCliMenuCommand(_logger, ParametersManager, _projectName, itemName));
+        }
+
+        //დასაშვები ინსტრუმენტების არჩევა
+        itemSubMenuSet.AddMenuItem(new SelectServerAllowToolsCliMenuCommand(ParametersManager, _projectName, itemName));
+        //პროექტისა და სერვერისათვის შესაძლო ამოცანების ჩამონათვალი (გაშვების შესაძლებლობა)
         if (server == null || project == null)
         {
             return;
