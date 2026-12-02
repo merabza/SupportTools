@@ -125,7 +125,7 @@ public sealed class SyncMultipleProjectsGitsToolActionV3Tests : IDisposable
         Assert.DoesNotContain($"RepoA  {folder}: {Environment.NewLine}", output, StringComparison.Ordinal);
     }
 
-    //every git without a head is named
+    //every git without a head is named; a git that the server left out of its answer is not on the server
     [Fact]
     public async Task Run_WhenTheServerHasNoHeadOfTwoGits_NamesBoth()
     {
@@ -137,7 +137,29 @@ public sealed class SyncMultipleProjectsGitsToolActionV3Tests : IDisposable
         await Create("G1", null, true).Run();
 
         // Assert
-        Assert.Contains("Checked with fetch: RepoA, RepoB", _consoleOutput.ToString(), StringComparison.Ordinal);
+        Assert.Contains("Checked with fetch: RepoA (not on SupportToolsServer), RepoB (not on SupportToolsServer)",
+            _consoleOutput.ToString(), StringComparison.Ordinal);
+    }
+
+    //the server's reason is shown next to the name of the git
+    [Fact]
+    public async Task Run_WhenTheServerCannotReadTheHeadOfAGit_ShowsItsReason()
+    {
+        // Arrange
+        UseServer();
+        _server.Respond(HeadsRequest, HttpStatusCode.OK,
+            JsonSerializer.Serialize(new List<StsGitRemoteHeadDataModel>
+            {
+                new() { GitName = "repoa", ErrorDescription = "Remote head of git RepoA cannot be read" }
+            }));
+
+        // Act
+        await Create("G1", null, true).Run();
+
+        // Assert
+        Assert.Contains(
+            "Checked with fetch: RepoA (Remote head of git RepoA cannot be read), RepoB (not on SupportToolsServer)",
+            _consoleOutput.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

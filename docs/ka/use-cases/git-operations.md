@@ -166,7 +166,9 @@ remote-ს თავიდან ამოწმებს და თავის
 `...: cloned`, შეცდომები კი წითლად.
 * `Checked N folders: ... with changes, ... to clone, ... failed`, შემდეგ
 `Remote heads from SupportToolsServer: X of Y gits` (და
-`Checked with fetch: ...` იმ რეპოებისთვის, რომელთა commit-იც სერვერს არ აქვს).
+`Checked with fetch: ...` იმ რეპოებისთვის, რომელთა commit-იც სერვერს არ აქვს,
+თითოეულს ფრჩხილებში მიზეზი ახლავს: სერვერის შეცდომა, მაგალითად `Remote head of git X cannot be read`,
+ან `not on SupportToolsServer` რეპოსთვის, რომელსაც სერვერი არ იცნობს).
 * `Synced N gits, M folders: K without a request to the git server, ... fetched, ... cloned, ... committed, ... pulled, ... pushed, ... failed`.
 * გადამისამართებული გამოტანისას (ფაილი, სხვა პროგრამა) დაფა არ იხატება,
 მხოლოდ შედეგების სტრიქონები იწერება.

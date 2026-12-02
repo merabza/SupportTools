@@ -160,7 +160,9 @@ updated in place, like `dotnet build`; results stay above it:
 errors in red.
 * `Checked N folders: ... with changes, ... to clone, ... failed`, then
 `Remote heads from SupportToolsServer: X of Y gits` (and
-`Checked with fetch: ...` for the repositories the server has no commit of).
+`Checked with fetch: ...` for the repositories the server has no commit of,
+each with the reason in brackets: the server's error, e.g. `Remote head of git X cannot be read`,
+or `not on SupportToolsServer` for a repository the server does not know).
 * `Synced N gits, M folders: K without a request to the git server, ... fetched, ... cloned, ... committed, ... pulled, ... pushed, ... failed`.
 * With redirected output (a file, another program) the board is not drawn;
 only the result lines are written.

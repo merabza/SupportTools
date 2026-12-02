@@ -265,11 +265,19 @@ public sealed class SyncMultipleProjectsGitsToolActionV3 : ToolAction
             return heads;
         }
 
+        //სერვერის მიზეზი იმ git-ებისთვის, რომელთა head-იც მან ვერ წაიკითხა
+        var reasons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (StsGitRemoteHeadDataModel head in headsResult.Value)
         {
             if (!string.IsNullOrWhiteSpace(head.BranchName) && !string.IsNullOrWhiteSpace(head.CommitId))
             {
                 heads[head.GitName] = new GitHead(head.BranchName, head.CommitId);
+            }
+            else
+            {
+                reasons[head.GitName] = string.IsNullOrWhiteSpace(head.ErrorDescription)
+                    ? "no head on SupportToolsServer"
+                    : head.ErrorDescription;
             }
         }
 
@@ -278,7 +286,10 @@ public sealed class SyncMultipleProjectsGitsToolActionV3 : ToolAction
             $"Remote heads from SupportToolsServer: {gitNames.Count - gitsWithoutHead.Count} of {gitNames.Count} gits"));
         if (gitsWithoutHead.Count > 0)
         {
-            StShared.WriteWarningLine($"Checked with fetch: {string.Join(", ", gitsWithoutHead)}", true, _logger);
+            //სერვერი იმ git-ს, რომელიც მას არ აქვს, პასუხში საერთოდ არ აბრუნებს
+            StShared.WriteWarningLine(
+                $"Checked with fetch: {string.Join(", ", gitsWithoutHead.Select(x => $"{x} ({reasons.GetValueOrDefault(x, "not on SupportToolsServer")})"))}",
+                true, _logger);
         }
 
         return heads;
