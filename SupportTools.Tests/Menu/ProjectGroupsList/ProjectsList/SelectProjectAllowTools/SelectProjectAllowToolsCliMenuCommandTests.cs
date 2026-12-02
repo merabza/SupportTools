@@ -152,8 +152,7 @@ public sealed class SelectProjectAllowToolsCliMenuCommandTests : IDisposable
         await CliMenuTestAccess.InvokeRunBody(sut);
 
         // Assert
-        Assert.Equal(
-        [
+        Assert.Equal([
             EProjectTools.JetBrainsCleanupCode.GetProjectToolName(),
             EProjectTools.GenerateApiRoutes.GetProjectToolName()
         ], offered!.Keys);

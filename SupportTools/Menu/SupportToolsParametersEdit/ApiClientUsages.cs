@@ -83,8 +83,8 @@ public static class ApiClientUsages
     {
         string projectLink = $"{SupportToolsParameters.FixProjectGroupName(project.ProjectGroupName)}/{projectName}";
         return project.ServerInfos.Values.Where(x => x.WebAgentNameForCheck == apiClientName)
-            .OrderBy(x => x.GetItemKey())
-            .Select(x => CreateServerInfoUsage(parameters, project, projectLink, $"{projectLink}/{x.GetItemKey()}"));
+            .OrderBy(x => x.GetItemKey()).Select(x =>
+                CreateServerInfoUsage(parameters, project, projectLink, $"{projectLink}/{x.GetItemKey()}"));
     }
 
     private static ApiClientUsage CreateServerInfoUsage(SupportToolsParameters parameters, ProjectModel project,

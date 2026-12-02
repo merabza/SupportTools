@@ -27,7 +27,7 @@ public sealed class CheckAppSettingsFileCliMenuCommand : CliMenuCommand
 
     // ReSharper disable once ConvertToPrimaryConstructor
     public CheckAppSettingsFileCliMenuCommand(ILogger logger, IParametersManager parametersManager, string projectName,
-        string serverName) : base(MenuCommandName, EMenuAction.Reload, EMenuAction.Reload)
+        string serverName) : base(MenuCommandName, EMenuAction.Reload)
     {
         _logger = logger;
         _parametersManager = parametersManager;
@@ -68,8 +68,7 @@ public sealed class CheckAppSettingsFileCliMenuCommand : CliMenuCommand
     }
 
     //სოლუშენის გამშვები პროექტი MainProjectName-ია, მისი ფაილი GitProjects-იდან დგინდება
-    private string? GetMainProjectFileName(SupportToolsParameters parameters, ProjectModel project,
-        out string? error)
+    private string? GetMainProjectFileName(SupportToolsParameters parameters, ProjectModel project, out string? error)
     {
         error = null;
         if (string.IsNullOrWhiteSpace(project.MainProjectName))

@@ -291,14 +291,13 @@ public sealed class ServerDataCruderTests : IDisposable
     {
         // Arrange
         const string hiddenPlace = "G1/Remote/PAZISI|Prod (Hide Remote Only Projects is on)";
-        ServerDataCruder sut = CreateSut(name =>
-            name == "PAZISI"
-                ?
-                [
-                    new ServerUsage("G1/App/PAZISI|Prod", "G1/App/PAZISI|Prod"),
-                    new ServerUsage(hiddenPlace, "Support Tools Parameters Editor")
-                ]
-                : []);
+        ServerDataCruder sut = CreateSut(name => name == "PAZISI"
+            ?
+            [
+                new ServerUsage("G1/App/PAZISI|Prod", "G1/App/PAZISI|Prod"),
+                new ServerUsage(hiddenPlace, "Support Tools Parameters Editor")
+            ]
+            : []);
 
         // Act
         List<CliMenuItem> menuItems = CliMenuTestAccess.GetMenuItems(sut.GetItemMenu("PAZISI"));

@@ -76,8 +76,7 @@ public sealed class ProjectCreatorSubMenuCliMenuCommandTests
         CliMenuSet menu = CreateSut().GetSubMenu();
 
         // Assert
-        Assert.Equal(
-        [
+        Assert.Equal([
             "Edit Parameters in sequence", "Indent Size", "Projects Folder Path Real", "Secrets Folder Path Real",
             "Developer Db Connection Name", "Database Exchange File Storage Name", "Use Smart Schema",
             "Production Server Name", "Production Environment Name", "Create Class Creator",

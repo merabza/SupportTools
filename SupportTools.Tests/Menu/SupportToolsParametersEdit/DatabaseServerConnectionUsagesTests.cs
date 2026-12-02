@@ -43,7 +43,9 @@ public sealed class DatabaseServerConnectionUsagesTests
         };
         _parameters.Projects["Beta"] = new ProjectModel
         {
-            ProjectGroupName = "G2", DevDatabaseParameters = UsesConnection(), ProdCopyDatabaseParameters = Uses("Other")
+            ProjectGroupName = "G2",
+            DevDatabaseParameters = UsesConnection(),
+            ProdCopyDatabaseParameters = Uses("Other")
         };
         _parameters.Projects["Alpha"] = new ProjectModel
         {
@@ -65,7 +67,8 @@ public sealed class DatabaseServerConnectionUsagesTests
             }
         };
         //the tools look a connection up by its exact name
-        _parameters.Projects["Gamma"] = new ProjectModel { ProjectGroupName = "G1", DevDatabaseParameters = Uses("conn") };
+        _parameters.Projects["Gamma"] =
+            new ProjectModel { ProjectGroupName = "G1", DevDatabaseParameters = Uses("conn") };
 
         // Act
         List<DatabaseServerConnectionUsage> result = DatabaseServerConnectionUsages.Find(_parameters, ConnectionName);
@@ -109,7 +112,9 @@ public sealed class DatabaseServerConnectionUsagesTests
             {
                 ["k"] = new ServerInfoModel
                 {
-                    ServerName = "Srv", EnvironmentName = "Prod", CurrentDatabaseParameters = UsesConnection()
+                    ServerName = "Srv",
+                    EnvironmentName = "Prod",
+                    CurrentDatabaseParameters = UsesConnection()
                 }
             }
         };
@@ -118,8 +123,7 @@ public sealed class DatabaseServerConnectionUsagesTests
         List<DatabaseServerConnectionUsage> result = DatabaseServerConnectionUsages.Find(_parameters, ConnectionName);
 
         // Assert
-        Assert.Equal(
-        [
+        Assert.Equal([
             new DatabaseServerConnectionUsage("G1/App/Dev Database Parameters (Uses Database is off)", "G1/App"),
             new DatabaseServerConnectionUsage("G1/App/Srv|Prod/Current Database Parameters (Uses Database is off)",
                 "G1/App")
@@ -174,10 +178,8 @@ public sealed class DatabaseServerConnectionUsagesTests
         List<DatabaseServerConnectionUsage> result = DatabaseServerConnectionUsages.Find(_parameters, ConnectionName);
 
         // Assert
-        Assert.Equal(
-        [
-            new DatabaseServerConnectionUsage("G1/Local/Dev Database Parameters",
-                "G1/Local/Dev Database Parameters"),
+        Assert.Equal([
+            new DatabaseServerConnectionUsage("G1/Local/Dev Database Parameters", "G1/Local/Dev Database Parameters"),
             new DatabaseServerConnectionUsage("G1/Remote/Dev Database Parameters (Hide Remote Only Projects is on)",
                 SupportToolsParametersEditor.MenuName)
         ], result);

@@ -16,8 +16,8 @@ public sealed class AppSettingsFileCheckerTests : IDisposable
     private readonly string _appSettingsFileName;
     private readonly string _mainProjectFileName;
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("AppSettingsFileCheckerTests");
-    private readonly Dictionary<string, string> _userSecretsByProject = new(StringComparer.OrdinalIgnoreCase);
     private readonly string _uploadFileName;
+    private readonly Dictionary<string, string> _userSecretsByProject = new(StringComparer.OrdinalIgnoreCase);
 
     public AppSettingsFileCheckerTests()
     {
@@ -107,9 +107,8 @@ public sealed class AppSettingsFileCheckerTests : IDisposable
             AddUserSecrets(_mainProjectFileName, """{ "ConnectionStrings:Default": "Server=." }""");
 
         // Act
-        AppSettingsFileCheck? result =
-            AppSettingsFileChecker.Check(_mainProjectFileName, _appSettingsFileName, GetUserSecretsFileName,
-                out string? error);
+        AppSettingsFileCheck? result = AppSettingsFileChecker.Check(_mainProjectFileName, _appSettingsFileName,
+            GetUserSecretsFileName, out string? error);
 
         // Assert
         Assert.Null(error);
@@ -255,8 +254,8 @@ public sealed class AppSettingsFileCheckerTests : IDisposable
 
     private string AddUserSecrets(string projectFileName, string json)
     {
-        string userSecretsFileName =
-            Path.Combine(_root.FullName, "Secrets", $"{Path.GetFileNameWithoutExtension(projectFileName)}.json");
+        string userSecretsFileName = Path.Combine(_root.FullName, "Secrets",
+            $"{Path.GetFileNameWithoutExtension(projectFileName)}.json");
         File.WriteAllText(userSecretsFileName, json);
         _userSecretsByProject[projectFileName] = userSecretsFileName;
         return userSecretsFileName;

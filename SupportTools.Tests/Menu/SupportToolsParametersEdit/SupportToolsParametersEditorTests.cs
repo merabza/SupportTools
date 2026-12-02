@@ -219,8 +219,8 @@ public sealed class SupportToolsParametersEditorTests
 
         // Act
         CliMenuSet listMenu = serversEditor.GetSubMenu(_parameters)!;
-        CliMenuCommand serverCommand = CliMenuTestAccess.GetMenuItems(listMenu)
-            .Single(x => x.MenuItemName == "Srv").CliMenuCommand;
+        CliMenuCommand serverCommand = CliMenuTestAccess.GetMenuItems(listMenu).Single(x => x.MenuItemName == "Srv")
+            .CliMenuCommand;
         serverCommand.CountStatus();
         CliMenuSet serverMenu = serverCommand.GetSubMenu()!;
 

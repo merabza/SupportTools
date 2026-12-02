@@ -23,8 +23,7 @@ public sealed class AppSettingsParametersTests
         AppSettingsParameters sut = AppSettingsParameters.Parse(json);
 
         // Assert
-        Assert.Equal(
-        [
+        Assert.Equal([
             "Logging:LogLevel:Default", "Serilog:WriteTo:0:Name", "Serilog:WriteTo:1:Name",
             "Serilog:WriteTo:1:Args:path", "AllowedHosts"
         ], sut.Items.Select(x => x.Key));

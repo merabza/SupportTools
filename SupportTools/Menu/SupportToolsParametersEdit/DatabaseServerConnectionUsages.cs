@@ -15,8 +15,7 @@ namespace SupportTools.Menu.SupportToolsParametersEdit;
 //მის სახელს ბოლოში დამმალავი პარამეტრი აწერია, ბმული კი იმ მენიუშია, სადაც ეს პარამეტრი ჩანს
 public static class DatabaseServerConnectionUsages
 {
-    private static readonly string UsesDatabaseIsOff =
-        $"({FieldName(nameof(ProjectModel.UsesDatabase))} is off)";
+    private static readonly string UsesDatabaseIsOff = $"({FieldName(nameof(ProjectModel.UsesDatabase))} is off)";
 
     private static readonly string HideRemoteOnlyProjectsIsOn =
         $"({FieldName(nameof(SupportToolsParameters.HideRemoteOnlyProjects))} is on)";

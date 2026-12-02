@@ -28,8 +28,8 @@ public sealed class ServerDataCruder : ParCruder<ServerDataModel>
     // ReSharper disable once MemberCanBePrivate.Global
     public ServerDataCruder(ILogger logger, IHttpClientFactory httpClientFactory, IParametersManager parametersManager,
         Dictionary<string, ServerDataModel> currentValuesDictionary,
-        Func<string, IReadOnlyList<ServerUsage>>? getUsages = null) : base(parametersManager,
-        currentValuesDictionary, "Server", "Servers")
+        Func<string, IReadOnlyList<ServerUsage>>? getUsages = null) : base(parametersManager, currentValuesDictionary,
+        "Server", "Servers")
     {
         _getUsages = getUsages;
         FieldEditors.Add(new BoolFieldEditor(nameof(ServerDataModel.IsLocal), true));
@@ -68,8 +68,9 @@ public sealed class ServerDataCruder : ParCruder<ServerDataModel>
     //სიაში
     public override string? GetStatusFor(string name)
     {
-        string? status =
-            GetItemByName(name, false) is ServerDataModel { IsDecommissioned: true } ? "Decommissioned" : null;
+        string? status = GetItemByName(name, false) is ServerDataModel { IsDecommissioned: true }
+            ? "Decommissioned"
+            : null;
         if (_getUsages is null)
         {
             return status;

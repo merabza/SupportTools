@@ -127,8 +127,7 @@ public sealed class ServerUsagesTests
         List<ServerUsage> result = ServerUsages.Find(_parameters, ServerName);
 
         // Assert
-        Assert.Equal(
-        [
+        Assert.Equal([
             new ServerUsage("G1/Local/Srv|Prod", "G1/Local/Srv|Prod"),
             new ServerUsage("G1/Remote/Srv|Prod (Hide Remote Only Projects is on)",
                 SupportToolsParametersEditor.MenuName)

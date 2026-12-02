@@ -105,8 +105,8 @@ public static class AppSettingsFileChecker
 
         FileInfo[] projectFiles =
         [
-            .. new DirectoryInfo(folder).GetFiles()
-                .Where(x => string.Equals(Path.GetExtension(x.Name), ".csproj", StringComparison.Ordinal))
+            .. new DirectoryInfo(folder).GetFiles().Where(x =>
+                string.Equals(Path.GetExtension(x.Name), ".csproj", StringComparison.Ordinal))
         ];
         if (projectFiles.Length > 1)
         {

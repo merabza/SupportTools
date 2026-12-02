@@ -33,7 +33,8 @@ public sealed class CheckAppSettingsFileCliMenuCommandTests : IDisposable
     public CheckAppSettingsFileCliMenuCommandTests()
     {
         string projectFolder = Directory.CreateDirectory(Path.Combine(_root.FullName, "AppX", "AppX")).FullName;
-        File.WriteAllText(Path.Combine(projectFolder, "AppX.csproj"), """<Project Sdk="Microsoft.NET.Sdk"></Project>""");
+        File.WriteAllText(Path.Combine(projectFolder, "AppX.csproj"),
+            """<Project Sdk="Microsoft.NET.Sdk"></Project>""");
         _appSettingsFileName = Path.Combine(projectFolder, "appsettings.json");
         _uploadFileName = Path.Combine(Directory.CreateDirectory(Path.Combine(_root.FullName, "Security")).FullName,
             "appsettings.json");
@@ -79,12 +80,14 @@ public sealed class CheckAppSettingsFileCliMenuCommandTests : IDisposable
 
         // Assert
         Assert.True(result);
-        Assert.Equal(string.Join(Environment.NewLine, $"Upload file (App Settings Json Source File Name): {_uploadFileName}",
-            $"Compared with: {_appSettingsFileName}", "User secrets: none, the main project has no UserSecretsId",
-            string.Empty, "Missing or not filled in the upload file (3):", "  Kestrel:Endpoints:Http:Url: not filled",
-            "  EmailSettings (2 parameters): missing", "  MediatRLicenseKey: missing (empty in appsettings.json too)",
-            string.Empty, "Extra in the upload file, not in appsettings.json (1):", "  ForwardedHeaders_Enabled",
-            string.Empty), _consoleOutput.ToString());
+        Assert.Equal(
+            string.Join(Environment.NewLine, $"Upload file (App Settings Json Source File Name): {_uploadFileName}",
+                $"Compared with: {_appSettingsFileName}", "User secrets: none, the main project has no UserSecretsId",
+                string.Empty, "Missing or not filled in the upload file (3):",
+                "  Kestrel:Endpoints:Http:Url: not filled", "  EmailSettings (2 parameters): missing",
+                "  MediatRLicenseKey: missing (empty in appsettings.json too)", string.Empty,
+                "Extra in the upload file, not in appsettings.json (1):", "  ForwardedHeaders_Enabled", string.Empty),
+            _consoleOutput.ToString());
     }
 
     [Fact]
@@ -102,7 +105,8 @@ public sealed class CheckAppSettingsFileCliMenuCommandTests : IDisposable
         string output = _consoleOutput.ToString();
         Assert.Contains($"{Environment.NewLine}Missing or not filled in the upload file: none{Environment.NewLine}",
             output, StringComparison.Ordinal);
-        Assert.Contains($"{Environment.NewLine}Extra in the upload file, not in appsettings.json: none{Environment.NewLine}",
+        Assert.Contains(
+            $"{Environment.NewLine}Extra in the upload file, not in appsettings.json: none{Environment.NewLine}",
             output, StringComparison.Ordinal);
     }
 
@@ -113,8 +117,7 @@ public sealed class CheckAppSettingsFileCliMenuCommandTests : IDisposable
         // Arrange
         await File.WriteAllTextAsync(_appSettingsFileName,
             """{ "Smtp": { "Password": "DevPassword1" }, "ApiKey": "DevApiKey2" }""");
-        await File.WriteAllTextAsync(_uploadFileName,
-            """{ "Smtp": { "Password": "" }, "OldApiKey": "ProdApiKey3" }""");
+        await File.WriteAllTextAsync(_uploadFileName, """{ "Smtp": { "Password": "" }, "OldApiKey": "ProdApiKey3" }""");
 
         // Act
         await CliMenuTestAccess.InvokeRunBody(CreateSut());
@@ -246,7 +249,9 @@ public sealed class CheckAppSettingsFileCliMenuCommandTests : IDisposable
             {
                 [ServerName] = new ServerInfoModel
                 {
-                    ServerName = "PAZISI", EnvironmentName = "Prod", AppSettingsJsonSourceFileName = _uploadFileName
+                    ServerName = "PAZISI",
+                    EnvironmentName = "Prod",
+                    AppSettingsJsonSourceFileName = _uploadFileName
                 }
             }
         };

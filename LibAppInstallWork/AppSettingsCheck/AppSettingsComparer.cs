@@ -29,8 +29,8 @@ public static class AppSettingsComparer
         return new AppSettingsComparison(missingOrNotFilled.ToDifferences(), extra.ToDifferences());
     }
 
-    private static void CheckReferenceParameter(AppSettingsParameter parameter, ShapeIndex reference,
-        ShapeIndex upload, DifferenceList differences)
+    private static void CheckReferenceParameter(AppSettingsParameter parameter, ShapeIndex reference, ShapeIndex upload,
+        DifferenceList differences)
     {
         string shape = parameter.Shape;
         List<AppSettingsParameter>? uploadParameters = upload.GetParameters(shape);
@@ -126,11 +126,12 @@ public static class AppSettingsComparer
     //ერთი მხარის პარამეტრები ფორმის მიხედვით და ყველა სექცია, რომლის ქვეშაც პარამეტრია
     private sealed class ShapeIndex
     {
+        private readonly IReadOnlyList<AppSettingsParameter> _items;
+
         private readonly Dictionary<string, List<AppSettingsParameter>> _parametersByShape =
             new(StringComparer.OrdinalIgnoreCase);
 
         private readonly HashSet<string> _sections = [with(StringComparer.OrdinalIgnoreCase)];
-        private readonly IReadOnlyList<AppSettingsParameter> _items;
 
         public ShapeIndex(AppSettingsParameters parameters)
         {
@@ -177,9 +178,9 @@ public static class AppSettingsComparer
         public bool IsEmptyUnder(string shape)
         {
             string sectionStart = $"{shape}:";
-            return _items
-                .Where(x => x.Shape.Equals(shape, StringComparison.OrdinalIgnoreCase) ||
-                            x.Shape.StartsWith(sectionStart, StringComparison.OrdinalIgnoreCase)).All(x => x.IsEmpty);
+            return _items.Where(x =>
+                x.Shape.Equals(shape, StringComparison.OrdinalIgnoreCase) ||
+                x.Shape.StartsWith(sectionStart, StringComparison.OrdinalIgnoreCase)).All(x => x.IsEmpty);
         }
 
         //გასაღების უმოკლესი ნაწილი, რომელიც ამ მხარეს არ არის: სექცია, რომელიც მთლიანად აკლია, ან თავად გასაღები
@@ -192,10 +193,10 @@ public static class AppSettingsComparer
     //სტრიქონები პირველი წევრის რიგით. სექციის სტრიქონი ერთ წევრზე მეტს აერთიანებს, ერთწევრიანი მისი გასაღებით ჩანს
     private sealed class DifferenceList
     {
+        private readonly List<DifferenceGroup> _groups = [];
+
         private readonly Dictionary<(EAppSettingsDifferenceKind, string), DifferenceGroup> _groupsByKey = new(
             new KindAndKeyComparer());
-
-        private readonly List<DifferenceGroup> _groups = [];
 
         public void Add(EAppSettingsDifferenceKind kind, string key, string member, bool emptyInReference)
         {

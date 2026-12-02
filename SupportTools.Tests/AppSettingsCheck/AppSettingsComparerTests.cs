@@ -100,8 +100,7 @@ public sealed class AppSettingsComparerTests
 
         // Assert
         Assert.Empty(result.MissingOrNotFilled);
-        Assert.Equal(
-        [
+        Assert.Equal([
             new AppSettingsDifference(Extra, "SendTo", 2, false), new AppSettingsDifference(Extra, "Db:Old", 1, false),
             new AppSettingsDifference(Extra, "Flag", 1, false)
         ], result.Extra);
@@ -144,8 +143,7 @@ public sealed class AppSettingsComparerTests
             """{ "WriteTo": [ { "Name": "Console" }, { "Name": "Seq" } ] }""");
 
         // Assert
-        Assert.Equal([new AppSettingsDifference(Missing, "WriteTo:[]:Args:path", 1, false)],
-            result.MissingOrNotFilled);
+        Assert.Equal([new AppSettingsDifference(Missing, "WriteTo:[]:Args:path", 1, false)], result.MissingOrNotFilled);
         Assert.Empty(result.Extra);
     }
 
@@ -212,13 +210,11 @@ public sealed class AppSettingsComparerTests
     public void Compare_WhenDictionaryEntriesHaveOtherNames_ReportsEachEntryOnce()
     {
         // Act
-        AppSettingsComparison result = Compare(
-            """{ "Connections": { "PazisiWa": { "Server": "s", "User": "u" } } }""",
+        AppSettingsComparison result = Compare("""{ "Connections": { "PazisiWa": { "Server": "s", "User": "u" } } }""",
             """{ "Connections": { "rigaWa": { "Server": "s", "ServerUser": "u" } } }""");
 
         // Assert
-        Assert.Equal([new AppSettingsDifference(Missing, "Connections:PazisiWa", 2, false)],
-            result.MissingOrNotFilled);
+        Assert.Equal([new AppSettingsDifference(Missing, "Connections:PazisiWa", 2, false)], result.MissingOrNotFilled);
         Assert.Equal([new AppSettingsDifference(Extra, "Connections:rigaWa", 2, false)], result.Extra);
     }
 
@@ -226,13 +222,11 @@ public sealed class AppSettingsComparerTests
     public void Compare_WhenSeveralDifferences_KeepsTheReferenceOrderForMissingAndNotFilled()
     {
         // Act
-        AppSettingsComparison result = Compare(
-            """{ "A": "a", "B": { "X": 1, "Y": 2 }, "C": "c", "D": "" }""",
+        AppSettingsComparison result = Compare("""{ "A": "a", "B": { "X": 1, "Y": 2 }, "C": "c", "D": "" }""",
             """{ "D": "", "C": "", "A": "a" }""");
 
         // Assert
-        Assert.Equal(
-        [
+        Assert.Equal([
             new AppSettingsDifference(Missing, "B", 2, false), new AppSettingsDifference(NotFilled, "C", 1, false),
             new AppSettingsDifference(NotFilled, "D", 1, true)
         ], result.MissingOrNotFilled);

@@ -93,10 +93,7 @@ public sealed class ApiClientUsagesTests
         _parameters.SupportToolsServerWebApiClientName = usedName;
         _parameters.LocalPackageManagerWebApiClientName = usedName;
         _parameters.DatabaseServerConnections["Db"] = WebAgentConnection(usedName);
-        _parameters.Servers["Srv"] = new ServerDataModel
-        {
-            WebAgentName = usedName, WebAgentInstallerName = usedName
-        };
+        _parameters.Servers["Srv"] = new ServerDataModel { WebAgentName = usedName, WebAgentInstallerName = usedName };
         _parameters.Projects["App"] = new ProjectModel
         {
             ProjectType = EProjectType.IsService,
@@ -169,8 +166,7 @@ public sealed class ApiClientUsagesTests
         List<ApiClientUsage> result = ApiClientUsages.Find(_parameters, ApiClientName);
 
         // Assert
-        Assert.Equal(
-        [
+        Assert.Equal([
             new ApiClientUsage("G1/Local/Srv1|Prod/Web Agent Name For Check", "G1/Local/Srv1|Prod"),
             new ApiClientUsage("G1/Remote/Srv1|Prod/Web Agent Name For Check (Hide Remote Only Projects is on)",
                 EditorLink)
