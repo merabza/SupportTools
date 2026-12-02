@@ -6,10 +6,12 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 using AppCliTools.LibDataInput;
+using LibAppInstallWork.BuiltPackages;
 using LibDotnetWork;
 using Microsoft.Extensions.Logging;
 using ParametersManagement.LibFileParameters.Models;
@@ -24,6 +26,7 @@ namespace LibAppInstallWork.ToolActions;
 
 public sealed class CreatePackageAndUpload : ToolAction
 {
+    private readonly BuiltPackageReuseParameters? _builtPackageReuse;
     private readonly Func<string, bool> _confirm;
     private readonly string _dateMask;
     private readonly FileStorageData _exchangeFileStorage;
@@ -42,11 +45,13 @@ public sealed class CreatePackageAndUpload : ToolAction
     public CreatePackageAndUpload(ILogger logger, string projectName, string mainProjectFileName,
         ServerInfoModel serverInfo, string workFolder, string dateMask, string runtime, List<string> redundantFileNames,
         string uploadTempExtension, FileStorageData exchangeFileStorage, SmartSchema smartSchemaForLocal,
-        SmartSchema uploadSmartSchema) : this(logger, projectName, mainProjectFileName, serverInfo, workFolder,
-        dateMask, runtime, redundantFileNames, uploadTempExtension, exchangeFileStorage, smartSchemaForLocal,
-        uploadSmartSchema, question => Inputer.InputBool(question, false, false),
+        SmartSchema uploadSmartSchema, BuiltPackageReuseParameters? builtPackageReuse = null) : this(logger,
+        projectName, mainProjectFileName, serverInfo, workFolder, dateMask, runtime, redundantFileNames,
+        uploadTempExtension, exchangeFileStorage, smartSchemaForLocal, uploadSmartSchema,
+        question => Inputer.InputBool(question, false, false),
         (runtime, outputFolderPath, projectFileName, assemblyVersion, spaMode) => new DotnetProcessor(logger, true)
-            .PublishRelease(runtime, outputFolderPath, projectFileName, assemblyVersion, spaMode).IsSuccess)
+            .PublishRelease(runtime, outputFolderPath, projectFileName, assemblyVersion, spaMode).IsSuccess,
+        builtPackageReuse)
     {
     }
 
@@ -55,11 +60,12 @@ public sealed class CreatePackageAndUpload : ToolAction
         ServerInfoModel serverInfo, string workFolder, string dateMask, string runtime, List<string> redundantFileNames,
         string uploadTempExtension, FileStorageData exchangeFileStorage, SmartSchema smartSchemaForLocal,
         SmartSchema uploadSmartSchema, Func<string, bool> confirm,
-        Func<string, string, string, string, string?, bool> publishRelease) : base(logger, "Program Publisher", null,
-        null)
+        Func<string, string, string, string, string?, bool> publishRelease,
+        BuiltPackageReuseParameters? builtPackageReuse = null) : base(logger, "Program Publisher", null, null)
     {
         _confirm = confirm;
         _publishRelease = publishRelease;
+        _builtPackageReuse = builtPackageReuse;
         _logger = logger;
         _projectName = projectName;
         _mainProjectFileName = mainProjectFileName;
@@ -115,6 +121,11 @@ public sealed class CreatePackageAndUpload : ToolAction
         }
 
         const string archiveFileExtension = ".zip";
+
+        if (_builtPackageReuse is not null && TryReuseBuiltPackage(_builtPackageReuse, archiveFileExtension))
+        {
+            return true;
+        }
 
         string datePart = DateTime.Now.ToString(_dateMask, CultureInfo.InvariantCulture);
         //სახელის შექმნა output ფოლდერისათვის
@@ -300,6 +311,162 @@ public sealed class CreatePackageAndUpload : ToolAction
             archiveFileExtension, _smartSchemaForLocal);
 
         return true;
+    }
+
+    //Program Updater: თუ ამავე runtime-ისა და SpaEnvMode-ის რომელიმე სერვერ-გარემოსთვის უკვე დაბილდული პაკეტი
+    //(ფაილსაცავში ყველაზე ახალი) პროექტის git-ების ბოლო commit-ზე ახალია და დაუკომიტებელი ცვლილებები არ არის,
+    //ბილდი აღარ კეთდება. სხვა სერვერის პაკეტი ამ სერვერის სახელით, იმავე თარიღით იტვირთება, რადგან ინსტალერი
+    //მხოლოდ თავისი სერვერის სახელიან ფაილს იღებს. AssemblyVersion (ვერსიის შემოწმებისთვის) პაკეტის DLL-იდან იკითხება.
+    //false - პაკეტი თავიდან უნდა დაიბილდოს
+    private bool TryReuseBuiltPackage(BuiltPackageReuseParameters reuse, string archiveFileExtension)
+    {
+        string? reason = reuse.GitFoldersError;
+        DateTime? lastCommitTime = null;
+        if (reason is null)
+        {
+            SourceCodeLastChange lastChange = SourceCodeLastChange.Read(reuse.GitFolders, reuse.GitExecutablePath);
+            reason = lastChange.Reason;
+            lastCommitTime = lastChange.LastCommitTime;
+        }
+
+        if (reason is not null || lastCommitTime is null)
+        {
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Building the package: {Reason}", reason);
+            }
+
+            return false;
+        }
+
+        FileManager? exchangeFileManager =
+            FileManagersFactory.CreateFileManager(true, _logger, _workFolder, _exchangeFileStorage);
+        if (exchangeFileManager is null)
+        {
+            _logger.LogWarning("Building the package: cannot create the file manager of the exchange storage");
+            return false;
+        }
+
+        (string Prefix, BuFileInfo File)? newest = null;
+        foreach (string prefix in reuse.ServerEnvironmentPrefixes.Select(PackagePrefix))
+        {
+            BuFileInfo? last = exchangeFileManager.GetLastFileInfo(prefix, _dateMask, archiveFileExtension);
+            if (last is not null && (newest is null || last.FileDateTime > newest.Value.File.FileDateTime))
+            {
+                newest = (prefix, last);
+            }
+        }
+
+        if (newest is not { } found)
+        {
+            _logger.LogInformation(
+                "Building the package: no package of a server with the same runtime and SPA env mode");
+            return false;
+        }
+
+        (string packagePrefix, BuFileInfo package) = found;
+        if (package.FileDateTime <= lastCommitTime)
+        {
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Building the package: the code was committed at {LastCommitTime}, after the package {FileName}",
+                    lastCommitTime, package.FileName);
+            }
+
+            return false;
+        }
+
+        if (!exchangeFileManager.DownloadFile(package.FileName, _uploadTempExtension))
+        {
+            _logger.LogWarning("Building the package: cannot download {FileName}", package.FileName);
+            return false;
+        }
+
+        string localFileFullName = Path.Combine(_workFolder, package.FileName);
+        try
+        {
+            string? assemblyVersion = ReadAssemblyVersion(localFileFullName);
+            if (assemblyVersion is null)
+            {
+                _logger.LogWarning("Building the package: cannot read the assembly version from {FileName}",
+                    package.FileName);
+                return false;
+            }
+
+            string ownPrefix = PackagePrefix($"{_serverInfo.ServerName}-{_serverInfo.EnvironmentName}");
+            if (!string.Equals(packagePrefix, ownPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                string ownFileName = ownPrefix + package.FileName[packagePrefix.Length..];
+                string ownFileFullName = Path.Combine(_workFolder, ownFileName);
+                File.Move(localFileFullName, ownFileFullName, true);
+                localFileFullName = ownFileFullName;
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation("Uploading {FileName} as {OwnFileName}...", package.FileName, ownFileName);
+                }
+
+                if (!exchangeFileManager.UploadFile(ownFileName, _uploadTempExtension))
+                {
+                    _logger.LogWarning("Building the package: cannot upload {OwnFileName}", ownFileName);
+                    return false;
+                }
+
+                exchangeFileManager.RemoveRedundantFiles(ownPrefix, _dateMask, archiveFileExtension,
+                    _uploadSmartSchema);
+            }
+
+            AssemblyVersion = assemblyVersion;
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Package {FileName} (version {AssemblyVersion}) is newer than the last commit ({LastCommitTime}), build skipped",
+                    package.FileName, assemblyVersion, lastCommitTime);
+            }
+
+            return true;
+        }
+        finally
+        {
+            File.Delete(localFileFullName);
+        }
+    }
+
+    private string PackagePrefix(string serverEnvironmentPrefix)
+    {
+        return $"{serverEnvironmentPrefix}-{_projectName}-{_runtime}-";
+    }
+
+    //მთავარი პროექტის DLL-ის ვერსია პაკეტიდან; null, როცა DLL არ არის ან არ იკითხება
+    private string? ReadAssemblyVersion(string zipFileFullName)
+    {
+        string? assemblyName = XElement.Load(_mainProjectFileName).Descendants("PropertyGroup")
+            .Descendants("AssemblyName").Select(x => x.Value.Trim()).FirstOrDefault(x => x.Length > 0);
+        string dllName = $"{assemblyName ?? Path.GetFileNameWithoutExtension(_mainProjectFileName)}.dll";
+        string tempFileFullName = Path.Combine(_workFolder, $"{Guid.NewGuid():N}.dll");
+        try
+        {
+            using (ZipArchive archive = ZipFile.OpenRead(zipFileFullName))
+            {
+                ZipArchiveEntry? entry = archive.GetEntry(dllName);
+                if (entry is null)
+                {
+                    return null;
+                }
+
+                entry.ExtractToFile(tempFileFullName);
+            }
+
+            return AssemblyName.GetAssemblyName(tempFileFullName).Version?.ToString();
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException or BadImageFormatException)
+        {
+            return null;
+        }
+        finally
+        {
+            File.Delete(tempFileFullName);
+        }
     }
 
     //თუ პროგრამა გაშვებულია პროექტის bin ფოლდერიდან (მაგალითად, დეველოპმენტისას), მისი ფაილები დაბლოკილია

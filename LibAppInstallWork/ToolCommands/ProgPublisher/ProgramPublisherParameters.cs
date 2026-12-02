@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using LibAppInstallWork.BuiltPackages;
 using LibGitData.Models;
 using Microsoft.Extensions.Logging;
 using ParametersManagement.LibFileParameters.Models;
@@ -16,7 +17,7 @@ public sealed class ProgramPublisherParameters : IParameters
     private ProgramPublisherParameters(string runtime, string projectName, string mainProjectFileName,
         ServerInfoModel serverInfo, string workFolder, string uploadTempExtension, string dateMask,
         FileStorageData fileStorageForExchange, SmartSchema smartSchemaForExchange, SmartSchema smartSchemaForLocal,
-        List<string> redundantFileNames)
+        List<string> redundantFileNames, BuiltPackageReuseParameters builtPackageReuse)
     {
         Runtime = runtime;
         ProjectName = projectName;
@@ -29,6 +30,7 @@ public sealed class ProgramPublisherParameters : IParameters
         SmartSchemaForExchange = smartSchemaForExchange;
         SmartSchemaForLocal = smartSchemaForLocal;
         RedundantFileNames = redundantFileNames;
+        BuiltPackageReuse = builtPackageReuse;
     }
 
     public string Runtime { get; }
@@ -44,6 +46,9 @@ public sealed class ProgramPublisherParameters : IParameters
     public SmartSchema SmartSchemaForLocal { get; }
 
     public List<string> RedundantFileNames { get; }
+
+    //Program Updater-ი ამით ამოწმებს, ხომ არ არის უკვე დაბილდული პაკეტი, რომელიც კოდზე ახალია
+    public BuiltPackageReuseParameters BuiltPackageReuse { get; }
 
     public bool CheckBeforeSave()
     {
@@ -124,7 +129,9 @@ public sealed class ProgramPublisherParameters : IParameters
             var programPublisherParameters = new ProgramPublisherParameters(server.Runtime, projectName,
                 mainProjectFileName, serverInfo, supportToolsParameters.PublisherWorkFolder,
                 supportToolsParameters.GetUploadTempExtensionOrDefault(), parametersFileDateMask, fileStorageForUpload,
-                smartSchemaForExchange, smartSchemaForLocal, project.RedundantFileNames);
+                smartSchemaForExchange, smartSchemaForLocal, project.RedundantFileNames,
+                BuiltPackageReuseParameters.Create(supportToolsParameters, projectName, project, serverInfo,
+                    server.Runtime, gitProjects));
 
             return programPublisherParameters;
         }

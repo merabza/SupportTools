@@ -50,7 +50,8 @@ public sealed class ProgramUpdaterToolCommand : ToolCommand
             programPublisherParameters.WorkFolder, programPublisherParameters.DateMask,
             programPublisherParameters.Runtime, programPublisherParameters.RedundantFileNames,
             programPublisherParameters.UploadTempExtension, programPublisherParameters.FileStorageForExchange,
-            programPublisherParameters.SmartSchemaForLocal, programPublisherParameters.SmartSchemaForExchange);
+            programPublisherParameters.SmartSchemaForLocal, programPublisherParameters.SmartSchemaForExchange,
+            programPublisherParameters.BuiltPackageReuse);
 
         if (!await createPackageAndUpload.Run(cancellationToken))
         {
