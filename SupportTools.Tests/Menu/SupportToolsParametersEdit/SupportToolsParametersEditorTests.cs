@@ -7,10 +7,12 @@ using AppCliTools.CliMenu;
 using AppCliTools.CliParameters;
 using AppCliTools.CliParameters.FieldEditors;
 using AppCliTools.CliTools.CliMenuCommands;
+using LibGitData.Models;
 using Microsoft.Extensions.Logging;
 using Moq;
 using ParametersManagement.LibApiClientParameters;
 using ParametersManagement.LibDatabaseParameters;
+using ParametersManagement.LibFileParameters.Models;
 using ParametersManagement.LibParameters;
 using SupportTools.FieldEditors;
 using SupportTools.Menu.SupportToolsParametersEdit;
@@ -255,6 +257,88 @@ public sealed class SupportToolsParametersEditorTests
             .Select(x => x.CliMenuCommand).OfType<InfoCliMenuCommand>());
         Assert.Equal("Support Tools Parameters Editor/Servers/Srv/Web Agent Installer Name", place.Name);
         Assert.Equal("Support Tools Parameters Editor/Servers/Srv", place.GetMenuLinkToGo());
+    }
+
+    //the list shows how many places use every environment, the record menu lists them as menu links
+    [Fact]
+    public void EnvironmentsEditor_WhenSubMenuRequested_ShowsTheUsagesOfEveryEnvironment()
+    {
+        // Arrange
+        _parameters.Environments["Prod"] = "Production";
+        _parameters.Projects["App"] = new ProjectModel
+        {
+            ProjectGroupName = "G1",
+            ServerInfos = { ["k"] = new ServerInfoModel { ServerName = "Srv", EnvironmentName = "Prod" } }
+        };
+        FieldEditor environmentsEditor = GetFieldEditors(CreateSut())
+            .Single(x => x.PropertyName == nameof(SupportToolsParameters.Environments));
+
+        // Act
+        CliMenuSet listMenu = environmentsEditor.GetSubMenu(_parameters)!;
+        CliMenuCommand environmentCommand = CliMenuTestAccess.GetMenuItems(listMenu)
+            .Single(x => x.MenuItemName == "Prod").CliMenuCommand;
+        environmentCommand.CountStatus();
+        CliMenuSet environmentMenu = environmentCommand.GetSubMenu()!;
+
+        // Assert
+        Assert.Equal("Production, Usage count: 1", environmentCommand.StatusString);
+        InfoCliMenuCommand place = Assert.Single(CliMenuTestAccess.GetMenuItems(environmentMenu)
+            .Select(x => x.CliMenuCommand).OfType<InfoCliMenuCommand>());
+        Assert.Equal("G1/App/Srv|Prod", place.Name);
+        Assert.Equal("G1/App/Srv|Prod", place.GetMenuLinkToGo());
+    }
+
+    //the other lists also show how many places use every record, the record menu lists them as menu links
+    [Theory]
+    [InlineData(nameof(SupportToolsParameters.FileStorages), "Fs", @"D:\Fs, Usage count: 1",
+        "Support Tools Parameters Editor")]
+    [InlineData(nameof(SupportToolsParameters.SmartSchemas), "Ss", "Usage count: 1",
+        "Support Tools Parameters Editor/Smart Schema Name For Local")]
+    [InlineData(nameof(SupportToolsParameters.ReactAppTemplates), "Rt", "React, Usage count: 1", "Project Creator/T")]
+    [InlineData(nameof(SupportToolsParameters.NpmPackages), "np", "Npm, Usage count: 1",
+        "G1/App/Front Npm Package Names")]
+    [InlineData(nameof(SupportToolsParameters.RunTimes), "rt", "Run, Usage count: 1",
+        "Support Tools Parameters Editor/Servers/Srv")]
+    [InlineData(nameof(SupportToolsParameters.GitIgnorePatterns), "Gi", "Usage count: 1",
+        "Support Tools Parameters Editor/Gits/Git")]
+    [InlineData(nameof(SupportToolsParameters.EditorConfigPatterns), "Ec", "Usage count: 1", "G1/App")]
+    public void ListEditor_WhenSubMenuRequested_ShowsTheUsagesOfEveryRecord(string propertyName, string itemName,
+        string expectedStatus, string expectedPlace)
+    {
+        // Arrange
+        _parameters.FileStorages["Fs"] = new FileStorageData { FileStoragePath = @"D:\Fs" };
+        _parameters.FileStorageNameForExchange = "Fs";
+        _parameters.SmartSchemas["Ss"] = new SmartSchema();
+        _parameters.SmartSchemaNameForLocal = "Ss";
+        _parameters.ReactAppTemplates["Rt"] = "React";
+        _parameters.AppProjectCreatorAllParameters = new AppProjectCreatorAllParameters
+        {
+            Templates = { ["T"] = new TemplateModel { UseReact = true, ReactTemplateName = "Rt" } }
+        };
+        _parameters.NpmPackages["np"] = "Npm";
+        _parameters.RunTimes["rt"] = "Run";
+        _parameters.Servers["Srv"] = new ServerDataModel { Runtime = "rt" };
+        _parameters.GitIgnorePatterns.Add("Gi");
+        _parameters.Gits["Git"] = new GitDataModel { GitIgnorePatternName = "Gi" };
+        _parameters.EditorConfigPatterns.Add("Ec");
+        _parameters.Projects["App"] = new ProjectModel
+        {
+            ProjectGroupName = "G1", FrontNpmPackageNames = ["np"], EditorConfigPatternName = "Ec"
+        };
+        FieldEditor listEditor = GetFieldEditors(CreateSut()).Single(x => x.PropertyName == propertyName);
+
+        // Act
+        CliMenuSet listMenu = listEditor.GetSubMenu(_parameters)!;
+        CliMenuCommand itemCommand = CliMenuTestAccess.GetMenuItems(listMenu)
+            .Single(x => x.MenuItemName == itemName).CliMenuCommand;
+        itemCommand.CountStatus();
+        CliMenuSet itemMenu = itemCommand.GetSubMenu()!;
+
+        // Assert
+        Assert.Equal(expectedStatus, itemCommand.StatusString);
+        InfoCliMenuCommand place = Assert.Single(CliMenuTestAccess.GetMenuItems(itemMenu)
+            .Select(x => x.CliMenuCommand).OfType<InfoCliMenuCommand>());
+        Assert.Equal(expectedPlace, place.Name);
     }
 
     [Fact]

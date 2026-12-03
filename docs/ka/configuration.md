@@ -282,6 +282,25 @@ Tools Parameters Editor), Project Creator-ის `Production Server Name` და
 დამალული remote პროექტის ადგილს `(Hide Remote Only Projects is on)` აწერია,
 მისი არჩევისას კი პროგრამა Support Tools Parameters Editor-ში გადადის.
 
+Support Tools Parameters Editor-ის `Environments`-ის სიაში აღწერის შემდეგ
+ისიც ჩანს, რამდენ ადგილას გამოიყენება თითოეული გარემო
+(`Prod (Production, Usage count: 36)`), გარემოს მენიუში კი აღწერის შემდეგ
+ეს ადგილებია ჩამოთვლილი: Project Creator-ის `Production Environment Name`
+და პროექტების სერვერები (`{group}/{project}/{ServerName}|{EnvironmentName}`).
+ადგილის არჩევისას პროგრამა მის მენიუში გადადის; დამალული remote პროექტის
+ადგილი ისევეა მონიშნული, როგორც სერვერებისას.
+
+ასევეა დანარჩენ სიებში, რომელთა ჩანაწერებსაც რომელიმე ველი ასახელებს:
+`File Storages`, `Smart Schemas`, `React App Templates`, `Npm Packages`,
+`Run Times`, `Git Ignore Patterns` და `Editor Config Patterns` სტატუსის
+ბოლოს `Usage count: N`-ს აჩვენებს, ჩანაწერის მენიუში კი ჩამოთვლილია
+ადგილები, სადაც ის გამოიყენება (პარამეტრების რედაქტორის ველები, Project
+Creator და მისი შაბლონები, პროექტებისა და მათი სერვერების ბაზის
+პარამეტრები, სერვერები, git-ები და პროექტები). ადგილის არჩევისას პროგრამა
+მის მენიუში გადადის; დამალულ ადგილს დამმალავი პარამეტრი აწერია. `Gits`-ის
+სია პროექტებს უკვე აჩვენებდა; `Dotnet Tools`-ს, `Archivers`-სა და
+`Projects`-ს არცერთი ველი არ ასახელებს.
+
 \---
 
 ## `GitDataModel` და `GitProjectDataModel`

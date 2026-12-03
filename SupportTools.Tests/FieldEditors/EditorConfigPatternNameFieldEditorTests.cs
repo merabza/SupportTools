@@ -103,7 +103,7 @@ public sealed class EditorConfigPatternNameFieldEditorTests : IDisposable
         string status = CreateSut().GetValueStatus(project);
 
         // Assert
-        Assert.Equal($"{EditorConfigTestEnvironment.PatternName} (Usage count is: 1)", status);
+        Assert.Equal($"{EditorConfigTestEnvironment.PatternName} (Usage count: 1)", status);
     }
 
     private EditorConfigPatternNameFieldEditor CreateSut()

@@ -4,11 +4,13 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
 using AppCliTools.CliMenu;
+using AppCliTools.CliTools.CliMenuCommands;
 using Microsoft.Extensions.Logging;
 using Moq;
 using SupportTools.CliMenuCommands;
 using SupportTools.Cruders;
 using SupportTools.Menu.SyncRegistry;
+using SupportToolsData.Models;
 using Xunit;
 
 namespace SupportTools.Tests.Cruders;
@@ -42,7 +44,7 @@ public sealed class EditorConfigPatternsCruderTests : IDisposable
         string status = CreateSut().GetStatusFor("React");
 
         // Assert
-        Assert.Equal("Usage count is: 0", status);
+        Assert.Equal("Usage count: 0", status);
     }
 
     [Fact]
@@ -57,7 +59,7 @@ public sealed class EditorConfigPatternsCruderTests : IDisposable
         string status = CreateSut().GetStatusFor(EditorConfigTestEnvironment.PatternName);
 
         // Assert
-        Assert.Equal("Usage count is: 2", status);
+        Assert.Equal("Usage count: 2", status);
     }
 
     [Fact]
@@ -84,7 +86,7 @@ public sealed class EditorConfigPatternsCruderTests : IDisposable
     }
 
     [Fact]
-    public void FillDetailsSubMenu_WhenCalled_AddsRecordNameEditorFollowedByApplyCommand()
+    public void FillDetailsSubMenu_WhenCalled_AddsRecordNameEditorApplyCommandAndThePlacesOfThePattern()
     {
         // Arrange
         var detailsMenu = new CliMenuSet("Details");
@@ -94,9 +96,15 @@ public sealed class EditorConfigPatternsCruderTests : IDisposable
 
         // Assert
         List<CliMenuItem> menuItems = CliMenuTestAccess.GetMenuItems(detailsMenu);
-        Assert.Equal(2, menuItems.Count);
+        Assert.Equal(3, menuItems.Count);
         Assert.Equal("Record Name", menuItems[0].MenuItemName);
         Assert.IsType<ApplyEditorConfigPatternToProjectsWithoutPatternCliMenuCommand>(menuItems[1].CliMenuCommand);
+        //the project that uses the pattern, linked to its menu (EditorConfigPatternUsages)
+        string projectLink =
+            $"{SupportToolsParameters.FixProjectGroupName(null)}/{EditorConfigTestEnvironment.ProjectName}";
+        var place = Assert.IsType<InfoCliMenuCommand>(menuItems[2].CliMenuCommand);
+        Assert.Equal(projectLink, place.Name);
+        Assert.Equal(projectLink, place.GetMenuLinkToGo());
     }
 
     [Fact]

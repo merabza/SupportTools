@@ -275,6 +275,24 @@ Choosing a place goes to its menu. A place of a remote project hidden by
 `HideRemoteOnlyProjects` is marked `(Hide Remote Only Projects is on)` and
 goes to the Support Tools Parameters Editor.
 
+The `Environments` list of the Support Tools Parameters Editor also shows
+how many places use each environment after its description
+(`Prod (Production, Usage count: 36)`), and the menu of an environment lists
+them after its description: the `Production Environment Name` of the
+Project Creator and the project servers
+(`{group}/{project}/{ServerName}|{EnvironmentName}`). Choosing a place goes
+to its menu; a hidden remote project is marked as for the servers.
+
+The other lists that a field names show the same: `File Storages`,
+`Smart Schemas`, `React App Templates`, `Npm Packages`, `Run Times`,
+`Git Ignore Patterns` and `Editor Config Patterns` show `Usage count: N` at
+the end of the status, and the menu of a record lists the places that use it
+(the parameters editor's fields, the Project Creator and its templates, the
+database parameters of the projects and their servers, the servers, the gits
+and the projects). Choosing a place goes to its menu; a hidden place is
+marked with the parameter that hides it. The `Gits` list already showed its
+projects; `Dotnet Tools`, `Archivers` and `Projects` are named by no field.
+
 \---
 
 ## `GitDataModel` and `GitProjectDataModel`

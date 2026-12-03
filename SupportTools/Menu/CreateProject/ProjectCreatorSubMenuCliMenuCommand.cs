@@ -15,7 +15,8 @@ namespace SupportTools.Menu.CreateProject;
 
 public sealed class ProjectCreatorSubMenuCliMenuCommand : CliMenuCommand
 {
-    //მთავარი მენიუს ჩანაწერის სახელი. მას მენიუს ბმულებიც იყენებს (DatabaseServerConnectionUsages, ServerUsages)
+    //მთავარი მენიუს ჩანაწერის სახელი. მას მენიუს ბმულებიც იყენებს (DatabaseServerConnectionUsages, ServerUsages,
+    //EnvironmentUsages)
     public const string MenuName = "Project Creator";
 
     private readonly IApplication _application;

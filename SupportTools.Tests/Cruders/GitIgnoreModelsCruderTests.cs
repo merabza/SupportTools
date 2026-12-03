@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using AppCliTools.CliMenu;
 using AppCliTools.CliParameters;
 using AppCliTools.CliParameters.CliMenuCommands;
+using AppCliTools.CliTools.CliMenuCommands;
 using LibGitData.Models;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -103,71 +104,53 @@ public sealed class GitIgnoreModelsCruderTests
         Assert.Single(commands.OfType<RecordKeyEditorCliMenuCommand>());
     }
 
+    //the count is the number of the gits that use the pattern (GitIgnorePatternUsages), whatever their projects
     [Fact]
-    public void GetStatusFor_WhenNoProjectUsesThePattern_CountsNoUsage()
-    {
-        // Act
-        string status = CreateSut().GetStatusFor(PatternName);
-
-        // Assert
-        Assert.Equal("Usage count is: 0", status);
-    }
-
-    //every listed git of every project counts; a git listed by two projects counts twice
-    [Fact]
-    public void GetStatusFor_WhenGitsUseThePattern_CountsEveryListing()
+    public void GetStatusFor_WhenGitsUseThePattern_CountsTheGits()
     {
         // Arrange
-        _parameters.Projects["FirstProject"] =
-            new ProjectModel { GitProjectNames = ["MainGit", "OtherGit", "NoPatternGit"] };
-        _parameters.Projects["SecondProject"] = new ProjectModel { GitProjectNames = ["MainGit"] };
+        _parameters.Gits["SecondGit"] = new GitDataModel { GitIgnorePatternName = PatternName };
+        _parameters.Projects["FirstProject"] = new ProjectModel { GitProjectNames = ["MainGit", "MainGit"] };
 
         // Act
         string status = CreateSut().GetStatusFor(PatternName);
 
         // Assert
-        Assert.Equal("Usage count is: 2", status);
+        Assert.Equal("Usage count: 2", status);
     }
 
     [Fact]
-    public void GetStatusFor_WhenListedGitIsNotRegistered_SkipsIt()
+    public void GetStatusFor_WhenNoGitUsesThePattern_CountsNoUsage()
     {
-        // Arrange
-        _parameters.Projects["FirstProject"] = new ProjectModel { GitProjectNames = ["MissingGit", "MainGit"] };
-
         // Act
-        string status = CreateSut().GetStatusFor(PatternName);
+        string status = CreateSut().GetStatusFor("UnusedPattern");
 
         // Assert
-        Assert.Equal("Usage count is: 1", status);
+        Assert.Equal("Usage count: 0", status);
     }
 
     [Fact]
     public void GetStatusFor_WhenPatternNameDiffersInCase_DoesNotCountIt()
     {
-        // Arrange
-        _parameters.Projects["FirstProject"] = new ProjectModel { GitProjectNames = ["MainGit"] };
-
         // Act
         string status = CreateSut().GetStatusFor(PatternName.ToUpperInvariant());
 
         // Assert
-        Assert.Equal("Usage count is: 0", status);
+        Assert.Equal("Usage count: 0", status);
     }
 
-    //a parameters file may hold null instead of a git list
+    //the gits that use the pattern come after the commands, linked to their menus
     [Fact]
-    public void GetStatusFor_WhenGitListIsNull_CountsTheOtherProjects()
+    public void GetItemMenu_WhenGitsUseThePattern_ListsThemAsMenuLinksAfterTheCommands()
     {
-        // Arrange
-        _parameters.Projects["FirstProject"] = new ProjectModel { GitProjectNames = null! };
-        _parameters.Projects["SecondProject"] = new ProjectModel { GitProjectNames = ["MainGit"] };
-
         // Act
-        string status = CreateSut().GetStatusFor(PatternName);
+        List<CliMenuCommand> commands = GetCommands(CreateSut().GetItemMenu(PatternName));
 
         // Assert
-        Assert.Equal("Usage count is: 1", status);
+        var place = Assert.IsType<InfoCliMenuCommand>(commands[^2]);
+        Assert.Equal("Support Tools Parameters Editor/Gits/MainGit", place.Name);
+        Assert.Equal("Support Tools Parameters Editor/Gits/MainGit", place.GetMenuLinkToGo());
+        Assert.Single(commands.OfType<InfoCliMenuCommand>());
     }
 
     private GitIgnoreModelsCruder CreateSut()

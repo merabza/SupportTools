@@ -1,4 +1,4 @@
-using System.Net.Http;
+﻿using System.Net.Http;
 using AppCliTools.CliParameters;
 using AppCliTools.CliParameters.FieldEditors;
 using AppCliTools.CliParametersApiClientsEdit;
@@ -22,7 +22,7 @@ namespace SupportTools.Menu.SupportToolsParametersEdit;
 public sealed class SupportToolsParametersEditor : ParametersEditor
 {
     //რედაქტორის სახელი მთავარი მენიუს ჩანაწერის სახელიცაა. მას მენიუს ბმულებიც იყენებს (DatabaseServerConnectionUsages,
-    //ServerUsages, ApiClientUsages)
+    //ServerUsages, ApiClientUsages, EnvironmentUsages, FileStorageUsages და სხვ.)
     public const string MenuName = "Support Tools Parameters Editor";
 
     public SupportToolsParametersEditor(IApplication application, ILogger logger, IHttpClientFactory httpClientFactory,
@@ -98,15 +98,21 @@ public sealed class SupportToolsParametersEditor : ParametersEditor
         FieldEditors.Add(new DictionaryFieldEditor<GitCruder, GitDataModel>(nameof(SupportToolsParameters.Gits),
             x => new GitCruder(logger, httpClientFactory, parametersManager, x)));
 
+        //შემდეგი სიების სტატუსშიც გამოყენების რაოდენობაა, ჩანაწერის მენიუში კი გამოყენების ადგილები
         FieldEditors.Add(new SimpleNamesWithDescriptionsFieldEditor<ReactAppTypeCruder>(
             nameof(SupportToolsParameters.ReactAppTemplates),
-            x => new ReactAppTypeCruder(logger, parametersManager, x)));
+            x => new ReactAppTypeCruder(logger, parametersManager, x,
+                name => ReactAppTemplateUsages.Find((SupportToolsParameters)parametersManager.Parameters, name))));
 
         FieldEditors.Add(new SimpleNamesWithDescriptionsFieldEditor<NpmPackagesCruder>(
-            nameof(SupportToolsParameters.NpmPackages), x => new NpmPackagesCruder(parametersManager, x)));
+            nameof(SupportToolsParameters.NpmPackages),
+            x => new NpmPackagesCruder(parametersManager, x,
+                name => NpmPackageUsages.Find((SupportToolsParameters)parametersManager.Parameters, name))));
 
         FieldEditors.Add(new DictionaryFieldEditor<FileStorageCruder, FileStorageData>(
-            nameof(SupportToolsParameters.FileStorages), x => new FileStorageCruder(logger, parametersManager, x)));
+            nameof(SupportToolsParameters.FileStorages),
+            x => new FileStorageCruder(logger, parametersManager, x,
+                name => FileStorageUsages.Find((SupportToolsParameters)parametersManager.Parameters, name))));
 
         //კავშირების სიის სტატუსში გამოყენების რაოდენობაა, კავშირის მენიუში კი გამოყენების ადგილები
         FieldEditors.Add(new DictionaryFieldEditor<DatabaseServerConnectionCruder, DatabaseServerConnectionData>(
@@ -117,7 +123,9 @@ public sealed class SupportToolsParametersEditor : ParametersEditor
                         connectionName))));
 
         FieldEditors.Add(new DictionaryFieldEditor<SmartSchemaCruder, SmartSchema>(
-            nameof(SupportToolsParameters.SmartSchemas), x => new SmartSchemaCruder(parametersManager, x)));
+            nameof(SupportToolsParameters.SmartSchemas),
+            x => new SmartSchemaCruder(parametersManager, x,
+                name => SmartSchemaUsages.Find((SupportToolsParameters)parametersManager.Parameters, name))));
 
         FieldEditors.Add(new DictionaryFieldEditor<ArchiverCruder, ArchiverData>(
             nameof(SupportToolsParameters.Archivers), x => new ArchiverCruder(parametersManager, x)));
@@ -132,7 +140,9 @@ public sealed class SupportToolsParametersEditor : ParametersEditor
                 serverName => ServerUsages.Find((SupportToolsParameters)parametersManager.Parameters, serverName))));
 
         FieldEditors.Add(new SimpleNamesWithDescriptionsFieldEditor<RunTimeCruder>(
-            nameof(SupportToolsParameters.RunTimes), x => new RunTimeCruder(parametersManager, x)));
+            nameof(SupportToolsParameters.RunTimes),
+            x => new RunTimeCruder(parametersManager, x,
+                name => RunTimeUsages.Find((SupportToolsParameters)parametersManager.Parameters, name))));
 
         FieldEditors.Add(new SimpleNamesListFieldEditor<GitIgnoreModelsCruder>(
             nameof(SupportToolsParameters.GitIgnorePatterns),
@@ -142,7 +152,11 @@ public sealed class SupportToolsParametersEditor : ParametersEditor
             nameof(SupportToolsParameters.EditorConfigPatterns),
             x => new EditorConfigPatternsCruder(logger, httpClientFactory, parametersManager, x)));
 
+        //გარემოების სიის სტატუსში გამოყენების რაოდენობაა, გარემოს მენიუში კი გამოყენების ადგილები
         FieldEditors.Add(new SimpleNamesWithDescriptionsFieldEditor<EnvironmentCruder>(
-            nameof(SupportToolsParameters.Environments), x => new EnvironmentCruder(parametersManager, x)));
+            nameof(SupportToolsParameters.Environments),
+            x => new EnvironmentCruder(parametersManager, x,
+                environmentName => EnvironmentUsages.Find((SupportToolsParameters)parametersManager.Parameters,
+                    environmentName))));
     }
 }

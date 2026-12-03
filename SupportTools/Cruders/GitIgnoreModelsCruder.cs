@@ -2,12 +2,13 @@
 using System.Net.Http;
 using AppCliTools.CliMenu;
 using AppCliTools.CliParameters.Cruders;
-using LibGitData.Models;
+using AppCliTools.CliParametersEdit;
 using LibSupportToolsServerWork.Registry.Adapters;
 using Microsoft.Extensions.Logging;
 using ParametersManagement.LibParameters;
 using SupportTools.CliMenuCommands;
 using SupportTools.CliMenuCommands.GitIgnoreFileTypes;
+using SupportTools.Menu.SupportToolsParametersEdit;
 using SupportTools.Menu.SyncRegistry;
 using SupportToolsData.Models;
 
@@ -62,35 +63,11 @@ public sealed class GitIgnoreModelsCruder : SimpleNamesListCruder
         cruderSubMenuSet.AddMenuItem(syncCommand);
     }
 
+    //გამოყენების რაოდენობა იმ git-ების რაოდენობაა, რომლებიც ამ შაბლონს იყენებენ (GitIgnorePatternUsages)
     public override string GetStatusFor(string name)
     {
-        //var git = (GitDataModel?)GetItemByName(name);
-        //if (git is null)
-        //    return "ERROR: Git address Not found";
-        var supportToolsParameters = (SupportToolsParameters)_parametersManager.Parameters;
-        Dictionary<string, ProjectModel> projects = supportToolsParameters.Projects;
-
-        int usageCount = 0;
-
-        foreach ((string _, ProjectModel project) in projects)
-        {
-            Dictionary<string, GitDataModel> gits = supportToolsParameters.Gits;
-            //პარამეტრების ფაილში git-ების სიის ნაცვლად შეიძლება null იყოს
-            foreach (string gitProjectName in project.GitProjectNames ?? [])
-            {
-                if (!gits.TryGetValue(gitProjectName, out GitDataModel? git))
-                {
-                    continue;
-                }
-
-                if (git.GitIgnorePatternName == name)
-                {
-                    usageCount++;
-                }
-            }
-        }
-
-        return $"Usage count is: {usageCount}";
+        return ItemUsages.AddUsageCount(null,
+            GitIgnorePatternUsages.Find((SupportToolsParameters)_parametersManager.Parameters, name));
     }
 
     public override void FillDetailsSubMenu(CliMenuSet itemSubMenuSet, string itemName)
@@ -101,5 +78,9 @@ public sealed class GitIgnoreModelsCruder : SimpleNamesListCruder
             new ApplyThisFileTypeToAllProjectsThatDoNotHaveATypeSpecifiedCliMenuCommand(_logger, itemName,
                 _parametersManager);
         itemSubMenuSet.AddMenuItem(getDbServerFoldersCliMenuCommand);
+
+        //გამოყენების ადგილები ბრძანების შემდეგ: არჩევისას პროგრამა git-ის მენიუში გადადის
+        ItemUsages.AddMenuItems(itemSubMenuSet,
+            GitIgnorePatternUsages.Find((SupportToolsParameters)_parametersManager.Parameters, itemName));
     }
 }

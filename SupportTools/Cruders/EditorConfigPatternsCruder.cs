@@ -1,12 +1,13 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
 using System.Net.Http;
 using AppCliTools.CliMenu;
 using AppCliTools.CliParameters.Cruders;
+using AppCliTools.CliParametersEdit;
 using LibSupportToolsServerWork.Registry.Adapters;
 using Microsoft.Extensions.Logging;
 using ParametersManagement.LibParameters;
 using SupportTools.CliMenuCommands;
+using SupportTools.Menu.SupportToolsParametersEdit;
 using SupportTools.Menu.SyncRegistry;
 using SupportToolsData.Models;
 
@@ -60,12 +61,8 @@ public sealed class EditorConfigPatternsCruder : SimpleNamesListCruder
 
     public override string GetStatusFor(string name)
     {
-        var supportToolsParameters = (SupportToolsParameters)_parametersManager.Parameters;
-
-        int usageCount =
-            supportToolsParameters.Projects.Values.Count(project => project.EditorConfigPatternName == name);
-
-        return $"Usage count is: {usageCount}";
+        return ItemUsages.AddUsageCount(null,
+            EditorConfigPatternUsages.Find((SupportToolsParameters)_parametersManager.Parameters, name));
     }
 
     public override void FillDetailsSubMenu(CliMenuSet itemSubMenuSet, string itemName)
@@ -75,5 +72,9 @@ public sealed class EditorConfigPatternsCruder : SimpleNamesListCruder
         var applyEditorConfigPatternCliMenuCommand =
             new ApplyEditorConfigPatternToProjectsWithoutPatternCliMenuCommand(_logger, itemName, _parametersManager);
         itemSubMenuSet.AddMenuItem(applyEditorConfigPatternCliMenuCommand);
+
+        //გამოყენების ადგილები ბრძანების შემდეგ: არჩევისას პროგრამა პროექტის მენიუში გადადის
+        ItemUsages.AddMenuItems(itemSubMenuSet,
+            EditorConfigPatternUsages.Find((SupportToolsParameters)_parametersManager.Parameters, itemName));
     }
 }
