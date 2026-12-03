@@ -35,6 +35,10 @@ public sealed class GitProjectSubMenuCliMenuCommand : CliMenuCommand
         gitProjectSubMenuSet.AddMenuItem(new GitSyncCliMenuCommand(_logger, _parametersManager, _projectName,
             _gitProjectName));
 
+        //გიტის ფოლდერში .gitignore ფაილის შექმნა GitIgnorePatternName შაბლონიდან
+        gitProjectSubMenuSet.AddMenuItem(new CreateGitIgnoreCliMenuCommand(_logger, _parametersManager, _projectName,
+            _gitProjectName));
+
         //მიმდინარე გიტის .gitignore ფაილის ახალ შაბლონად შენახვა
         gitProjectSubMenuSet.AddMenuItem(new SaveGitIgnoreAsNewTemplateCliMenuCommand(_logger, _parametersManager,
             _projectName, _gitProjectName));

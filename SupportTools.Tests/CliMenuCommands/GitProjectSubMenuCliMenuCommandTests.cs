@@ -52,7 +52,10 @@ public sealed class GitProjectSubMenuCliMenuCommandTests
     public void GetSubMenu_WhenCalled_ListsCommandsInOrder()
     {
         // Arrange
-        string[] expected = ["Delete Git Project", "Sync", "Save .gitignore as New Template", "Exit to Git menu"];
+        string[] expected =
+        [
+            "Delete Git Project", "Sync", "Create .gitignore", "Save .gitignore as New Template", "Exit to Git menu"
+        ];
 
         // Act
         List<CliMenuItem> menuItems = GetMenuItems(_sut.GetSubMenu());
@@ -62,14 +65,15 @@ public sealed class GitProjectSubMenuCliMenuCommandTests
     }
 
     [Fact]
-    public void GetSubMenu_WhenCalled_PlacesSaveGitIgnoreAsNewTemplateRightAfterSync()
+    public void GetSubMenu_WhenCalled_PlacesCreateGitIgnoreRightAfterSyncAndSaveAsTemplateAfterIt()
     {
         // Act
         List<CliMenuItem> menuItems = GetMenuItems(_sut.GetSubMenu());
 
         // Assert
         int syncIndex = menuItems.FindIndex(x => x.CliMenuCommand is GitSyncCliMenuCommand);
-        Assert.IsType<SaveGitIgnoreAsNewTemplateCliMenuCommand>(menuItems[syncIndex + 1].CliMenuCommand);
+        Assert.IsType<CreateGitIgnoreCliMenuCommand>(menuItems[syncIndex + 1].CliMenuCommand);
+        Assert.IsType<SaveGitIgnoreAsNewTemplateCliMenuCommand>(menuItems[syncIndex + 2].CliMenuCommand);
     }
 
     //CliMenuSet keeps its items (and their order) in private state only
