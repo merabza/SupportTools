@@ -60,6 +60,12 @@ public sealed class ServerInfoCruder : ParCruder<ServerInfoModel>
             FieldEditors.Add(new TextFieldEditor(nameof(ServerInfoModel.SpaEnvMode)));
         }
 
+        if (project.ProjectType == EProjectType.IsHtml)
+        {
+            //სერვერზე ფოლდერი, რომელშიც Update Html ფაილებს გაშლის
+            FieldEditors.Add(new TextFieldEditor(nameof(ServerInfoModel.HtmlDeployFolder)));
+        }
+
         if (project.ProjectType == EProjectType.IsService)
         {
             //პორტი App Settings Json Source File-იდან ჩანს, ამიტომ მის შემდეგაა

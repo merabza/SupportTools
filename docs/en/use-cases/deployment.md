@@ -47,6 +47,7 @@ is not extra.
 |`ProgPublisher`|Build a deployable package and upload it to the server|
 |`ProgramInstaller`|Install (or replace) the program package on the server|
 |`ProgramUpdater`|Combined build + install|
+|`HtmlUpdater` (Update Html)|`IsHtml` projects: zip `public_html`, upload it and mirror it into `HtmlDeployFolder` on the server|
 |`AppSettingsEncoder`|Encrypt `appsettings.json` for deployment|
 |`AppSettingsInstaller`|Push an encrypted `appsettings.json` to the server|
 |`AppSettingsUpdater`|Encode and push in one step|

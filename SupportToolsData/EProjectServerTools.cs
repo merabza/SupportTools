@@ -44,5 +44,8 @@ public enum EProjectServerTools
     ServiceStopper, //გაშვებული სერვისის გაჩერება სერვერის მხარეს.
     VersionChecker, //გაშვებული სერვისის ვერსიის დადგენა. (ეს იმუშავებს მხოლოდ იმ შემთხვევაში, თუ სერვისში გამოყენებული იქნება იქნება TestTools.Controllers.TestController
     ServerBaseToServerCopier, //ამ სერვერის მიმდინარე ბაზის დაკოპირება არჩეული სერვერის ახალ ბაზაში.
-    RestoreDatabaseFromFileStorageToNewDatabase //ფაილსაცავიდან არჩეული ბექაპის ფაილის სერვერზე გადაგზავნა და მისი ახალ ბაზად აღდგენა.
+    RestoreDatabaseFromFileStorageToNewDatabase, //ფაილსაცავიდან არჩეული ბექაპის ფაილის სერვერზე გადაგზავნა და მისი ახალ ბაზად აღდგენა.
+
+    //ZipPublicHtml=>UploadArchive=>(WebAgent)DownloadArchive=>MirrorToHtmlDeployFolder
+    HtmlUpdater //IsHtml პროექტის public_html ფოლდერის დაარქივება, ფაილსაცავში ატვირთვა და სერვერზე ფაილების განახლება
 }

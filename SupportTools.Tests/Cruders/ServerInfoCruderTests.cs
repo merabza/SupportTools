@@ -74,6 +74,12 @@ public sealed class ServerInfoCruderTests
         })]
     [InlineData(EProjectType.IsDbTools, false,
         new[] { "ServerName", "EnvironmentName", "CurrentDatabaseParameters", "NewDatabaseParameters" })]
+    [InlineData(EProjectType.IsHtml, false,
+        new[]
+        {
+            "ServerName", "EnvironmentName", "AppSettingsJsonSourceFileName", "AppSettingsEncodedJsonFileName",
+            "SpaEnvMode", "HtmlDeployFolder"
+        })]
     public void Create_WhenCalled_RegistersFieldEditorsByProjectTypeAndUsesDatabase(EProjectType projectType,
         bool usesDatabase, string[] expected)
     {

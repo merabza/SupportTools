@@ -246,6 +246,9 @@ appSettings input and output paths
 * `SpaEnvMode` — Vite mode the React front is built with when the project
 is published for this server (`dotnet publish /p:SpaMode=<mode>`, so the
 front reads `.env.<mode>`); empty keeps the csproj default, `production`
+* `HtmlDeployFolder` — `IsHtml` projects only: the folder on the target
+server (e.g. `/home/corpora/public_html`) that `Update Html` mirrors the
+project's `public_html` into; the new files get the folder's owner
 * `AllowToolsList` — which `EProjectServerTools` actions are enabled
 * `CurrentDatabaseParameters`, `NewDatabaseParameters` — database
 swap tracking during migrations

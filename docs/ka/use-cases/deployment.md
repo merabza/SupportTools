@@ -47,6 +47,7 @@ User Secrets-ის გასაღებები, რომლებიც ა
 |`ProgPublisher`|deploy-სათვის პაკეტის აწყობა და სერვერზე ატვირთვა|
 |`ProgramInstaller`|პროგრამის პაკეტის ინსტალაცია (ან ჩანაცვლება) სერვერზე|
 |`ProgramUpdater`|აწყობა + ინსტალაცია ერთად|
+|`HtmlUpdater` (Update Html)|`IsHtml` პროექტები: `public_html`-ის დაზიპვა, ატვირთვა და სერვერზე `HtmlDeployFolder`-ში სრული სარკით გაშლა|
 |`AppSettingsEncoder`|`appsettings.json`-ის დაშიფვრა deploy-ისთვის|
 |`AppSettingsInstaller`|დაშიფრული `appsettings.json`-ის გადაგზავნა სერვერზე|
 |`AppSettingsUpdater`|შიფვრა + გაგზავნა ერთად|

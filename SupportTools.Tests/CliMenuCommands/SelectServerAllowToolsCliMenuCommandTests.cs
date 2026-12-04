@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using AppCliTools.CliMenu;
@@ -85,7 +86,7 @@ public sealed class SelectServerAllowToolsCliMenuCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task RunBody_WhenProjectUsesDatabase_OffersEveryToolWithCurrentChoices()
+    public async Task RunBody_WhenProjectUsesDatabase_OffersEveryToolExceptUpdateHtmlWithCurrentChoices()
     {
         // Arrange
         AddServer(new ProjectModel(), [EProjectServerTools.ProgramUpdater]);
@@ -102,7 +103,8 @@ public sealed class SelectServerAllowToolsCliMenuCommandTests : IDisposable
 
         // Assert
         Assert.Equal("Select allow tools", caption);
-        Assert.Equal(Enum.GetNames<EProjectServerTools>(), offered!.Keys);
+        Assert.Equal(Enum.GetNames<EProjectServerTools>().Where(x => x != nameof(EProjectServerTools.HtmlUpdater)),
+            offered!.Keys);
         Assert.True(offered[nameof(EProjectServerTools.ProgramUpdater)]);
         Assert.False(offered[nameof(EProjectServerTools.ServiceStarter)]);
     }

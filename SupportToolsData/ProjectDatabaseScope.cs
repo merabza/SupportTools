@@ -25,6 +25,12 @@ public static class ProjectDatabaseScope
 
     public static bool IsToolVisible(this ProjectModel project, EProjectServerTools tool)
     {
+        //Update Html მხოლოდ IsHtml ტიპის პროექტისთვისაა
+        if (tool == EProjectServerTools.HtmlUpdater)
+        {
+            return project.ProjectType == EProjectType.IsHtml;
+        }
+
         return project.IsDbTools() ? tool.IsDatabaseTool() : project.UsesDatabase || !tool.IsDatabaseTool();
     }
 
@@ -54,7 +60,7 @@ public static class ProjectDatabaseScope
                 or EProjectServerTools.ProgPublisher or EProjectServerTools.ProgramInstaller
                 or EProjectServerTools.ProgramUpdater or EProjectServerTools.ProgRemover
                 or EProjectServerTools.ServiceStarter or EProjectServerTools.ServiceStopper
-                or EProjectServerTools.VersionChecker => false,
+                or EProjectServerTools.VersionChecker or EProjectServerTools.HtmlUpdater => false,
             _ => throw new ArgumentOutOfRangeException(nameof(tool), tool, null)
         };
     }

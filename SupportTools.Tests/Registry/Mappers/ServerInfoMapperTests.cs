@@ -271,6 +271,24 @@ public sealed class ServerInfoMapperTests
         Assert.Equal("test", result.SpaEnvMode);
     }
 
+    //HtmlDeployFolder is a path on the target server: it travels as it is, without the path mapper
+    [Fact]
+    public void ToContractAndApplyToLocal_HtmlDeployFolder_TravelsUnchanged()
+    {
+        // Arrange
+        ServerInfoModel existing = ProjectTestData.NewProject().ServerInfos[ProjectTestData.ProdKey];
+        existing.HtmlDeployFolder = "/home/corpora/public_html";
+        Dictionary<string, ServerInfoModel> serverInfos = new() { [GuidKey] = existing };
+
+        // Act
+        StsServerInfoDataModel contract = ServerInfoMapper.ToContract(existing, MapperTestHelpers.WindowsPathMapper());
+        contract.HtmlDeployFolder = "/home/corpora2/public_html";
+        ServerInfoMapper.ApplyToLocal([contract], serverInfos, MapperTestHelpers.WindowsPathMapper());
+
+        // Assert
+        Assert.Equal("/home/corpora2/public_html", serverInfos[GuidKey].HtmlDeployFolder);
+    }
+
     [Fact]
     public void ApplyToLocal_WhenDatabaseParametersAppear_CreatesThem()
     {
@@ -353,6 +371,7 @@ public sealed class ServerInfoMapperTests
         empty.AppSettingsEncodedJsonFileName = "";
         empty.ServiceUserName = "";
         empty.SpaEnvMode = "";
+        empty.HtmlDeployFolder = "";
 
         // Act
         StsServerInfoDataModel result = ServerInfoMapper.Normalize(empty);

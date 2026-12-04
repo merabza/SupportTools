@@ -28,12 +28,28 @@ public sealed class ProjectDatabaseScopeTests
     }
 
     [Fact]
-    public void IsToolVisible_WhenProjectUsesDatabase_ShowsEveryTool()
+    public void IsToolVisible_WhenProjectUsesDatabase_ShowsEveryToolExceptUpdateHtml()
     {
         var project = new ProjectModel { ProjectType = EProjectType.IsService };
 
         Assert.All(Enum.GetValues<EProjectTools>(), tool => Assert.True(project.IsToolVisible(tool)));
-        Assert.All(Enum.GetValues<EProjectServerTools>(), tool => Assert.True(project.IsToolVisible(tool)));
+        Assert.Equal(Enum.GetValues<EProjectServerTools>().Where(x => x != EProjectServerTools.HtmlUpdater),
+            Enum.GetValues<EProjectServerTools>().Where(project.IsToolVisible));
+    }
+
+    //Update Html is offered only to an IsHtml project, whatever UsesDatabase says
+    [Theory]
+    [InlineData(EProjectType.Standard, true, false)]
+    [InlineData(EProjectType.IsService, true, false)]
+    [InlineData(EProjectType.IsPackage, true, false)]
+    [InlineData(EProjectType.IsDbTools, true, false)]
+    [InlineData(EProjectType.IsHtml, true, true)]
+    [InlineData(EProjectType.IsHtml, false, true)]
+    public void IsToolVisible_UpdateHtml_OnlyForIsHtml(EProjectType projectType, bool usesDatabase, bool expected)
+    {
+        var project = new ProjectModel { ProjectType = projectType, UsesDatabase = usesDatabase };
+
+        Assert.Equal(expected, project.IsToolVisible(EProjectServerTools.HtmlUpdater));
     }
 
     [Fact]

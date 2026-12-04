@@ -252,6 +252,10 @@ appSettings input და output ბილიკები
 სერვერისთვის პუბლიკაციისას (`dotnet publish /p:SpaMode=<mode>`, ანუ
 ფრონტი `.env.<mode>` ფაილს კითხულობს); ცარიელი — csproj-ის ნაგულისხმევი,
 `production`
+* `HtmlDeployFolder` — მხოლოდ `IsHtml` პროექტებისთვის: სამიზნე სერვერის
+ფოლდერი (მაგ. `/home/corpora/public_html`), რომელშიც `Update Html`
+პროექტის `public_html`-ს სრული სარკით გადაიტანს; ახალ ფაილებს ამ
+ფოლდერის მფლობელი ენიჭებათ
 * `AllowToolsList` — რომელი `EProjectServerTools` ქმედებებია ჩართული
 * `CurrentDatabaseParameters`, `NewDatabaseParameters` — ბაზის
 swap-ის თვალყურის დევნება მიგრაციების დროს

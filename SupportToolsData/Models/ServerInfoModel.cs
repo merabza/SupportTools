@@ -27,6 +27,10 @@ public sealed class ServerInfoModel : ItemData
     //ცარიელი — არაფერი გადაეცემა და csproj-ის ნაგულისხმევი (production) მოქმედებს
     public string? SpaEnvMode { get; set; }
 
+    //IsHtml ტიპის პროექტისთვის: სერვერზე ფოლდერი, რომელშიც Update Html public_html-ის ფაილებს სრული სარკით გაშლის
+    //(მაგ. /home/corpora/public_html). ახალ ფაილებს ამ ფოლდერის მფლობელი და ჯგუფი ენიჭებათ
+    public string? HtmlDeployFolder { get; set; }
+
     public List<EProjectServerTools>? AllowToolsList { get; set; }
 
     //public DatabasesExchangeParameters? DatabasesExchangeParameters { get; set; }

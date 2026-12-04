@@ -43,6 +43,7 @@ public static class ToolNames
             EProjectServerTools.ServerBaseToServerCopier => "Server Base To Server Copier",
             EProjectServerTools.RestoreDatabaseFromFileStorageToNewDatabase =>
                 "Restore Database From File Storage to New Database",
+            EProjectServerTools.HtmlUpdater => "Update Html",
             _ => throw new ArgumentOutOfRangeException(nameof(tool), tool, null)
         };
     }
