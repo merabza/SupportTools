@@ -119,6 +119,51 @@ public sealed class HtmlUpdaterToolCommandTests : IDisposable
 
         Assert.Null(folder);
         Assert.NotNull(error);
+        Assert.False(Directory.Exists(_publicHtmlFolder));
+    }
+
+    [Fact]
+    public void FindPublicHtmlFolder_CreateIfMissing_WhenTheOnlyGitHasNone_CreatesIt()
+    {
+        Directory.Delete(_publicHtmlFolder, true);
+
+        (string? folder, string? error) = HtmlUpdaterParameters.FindPublicHtmlFolder(_environment.Parameters,
+            UpdaterTestEnvironment.ProjectName, true);
+
+        Assert.Equal((_publicHtmlFolder, null), (folder, error));
+        Assert.True(Directory.Exists(_publicHtmlFolder));
+    }
+
+    [Fact]
+    public void FindPublicHtmlFolder_CreateIfMissing_WhenTheGitFolderIsMissing_ReturnsAnError()
+    {
+        _environment.Parameters.Gits["Repo"].GitProjectFolderName = "Missing";
+        string missingGitFolder = Path.Combine(_environment.ProjectFolder, "Missing");
+
+        (string? folder, string? error) = HtmlUpdaterParameters.FindPublicHtmlFolder(_environment.Parameters,
+            UpdaterTestEnvironment.ProjectName, true);
+
+        Assert.Null(folder);
+        Assert.NotNull(error);
+        Assert.False(Directory.Exists(missingGitFolder));
+    }
+
+    [Fact]
+    public void FindPublicHtmlFolder_CreateIfMissing_WhenTheProjectHasTwoGits_ReturnsAnError()
+    {
+        // Arrange
+        Directory.Delete(_publicHtmlFolder, true);
+        _environment.Parameters.Gits["Other"] = new LibGitData.Models.GitDataModel { GitProjectFolderName = "Other" };
+        _environment.Parameters.Projects[UpdaterTestEnvironment.ProjectName].GitProjectNames.Add("Other");
+
+        // Act
+        (string? folder, string? error) = HtmlUpdaterParameters.FindPublicHtmlFolder(_environment.Parameters,
+            UpdaterTestEnvironment.ProjectName, true);
+
+        // Assert
+        Assert.Null(folder);
+        Assert.NotNull(error);
+        Assert.False(Directory.Exists(_publicHtmlFolder));
     }
 
     [Fact]

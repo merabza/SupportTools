@@ -38,7 +38,9 @@ public sealed class HtmlUpdaterToolCommand : ToolCommand
         HtmlUpdaterParameters par = HtmlUpdaterParameters;
 
         //1. public_html-ის დაარქივება და ფაილსაცავში ატვირთვა
-        var createHtmlArchiveAndUpload = new CreateHtmlArchiveAndUpload(_logger, par);
+        var createHtmlArchiveAndUpload = new CreateHtmlArchiveAndUpload(_logger, par,
+            ToolsManagement.Installer.Html.HtmlUpdater.GetArchivePrefix(par.ServerName, par.EnvironmentName,
+                par.ProjectName));
         if (!await createHtmlArchiveAndUpload.Run(cancellationToken))
         {
             return false;

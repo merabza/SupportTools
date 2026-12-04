@@ -38,7 +38,8 @@ public sealed class HtmlUpdaterToolCommandFactoryStrategy : IToolCommandFactoryS
         var supportToolsParameters = (SupportToolsParameters)parametersManager.Parameters;
 
         HtmlUpdaterParameters? htmlUpdaterParameters =
-            await HtmlUpdaterParameters.Create(supportToolsParameters, projectName, serverInfo, cancellationToken);
+            await HtmlUpdaterParameters.Create(supportToolsParameters, projectName, serverInfo,
+                cancellationToken: cancellationToken);
         if (htmlUpdaterParameters is not null)
         {
             return new HtmlUpdaterToolCommand(_app.AppName, _logger, _httpClientFactory, htmlUpdaterParameters,

@@ -9,24 +9,26 @@ using Microsoft.Extensions.Logging;
 using SystemTools.BackgroundTasks;
 using SystemTools.SystemToolsShared;
 using ToolsManagement.FileManagersMain;
-using ToolsManagement.Installer.Html;
 
 namespace LibAppInstallWork.ToolActions;
 
 //Update Html-ის პირველი ნაწილი: public_html ფოლდერის შიგთავსი zip-დება
 //{ServerName}-{EnvironmentName}-{ProjectName}-html-{date}{ext} სახელით და გაცვლის ფაილსაცავში იტვირთება.
-//ზედმეტი ძველი არქივები ფაილსაცავშიც და ლოკალურადაც SmartSchema-ებით იშლება
+//ზედმეტი ძველი არქივები ფაილსაცავშიც და ლოკალურადაც SmartSchema-ებით იშლება.
+//Download Html იმავე გზით ინახავს ლოკალური public_html-ის სარეზერვო ასლს, თავისი prefix-ით
 public sealed class CreateHtmlArchiveAndUpload : ToolAction
 {
+    private readonly string _archivePrefix;
     private readonly ILogger _logger;
     private readonly HtmlUpdaterParameters _parameters;
 
     // ReSharper disable once ConvertToPrimaryConstructor
-    public CreateHtmlArchiveAndUpload(ILogger logger, HtmlUpdaterParameters parameters) : base(logger,
-        "Create Html archive and upload", null, null, true)
+    public CreateHtmlArchiveAndUpload(ILogger logger, HtmlUpdaterParameters parameters, string archivePrefix) : base(
+        logger, "Create Html archive and upload", null, null, true)
     {
         _logger = logger;
         _parameters = parameters;
+        _archivePrefix = archivePrefix;
     }
 
     protected override async ValueTask<bool> RunAction(CancellationToken cancellationToken = default)
@@ -38,8 +40,7 @@ public sealed class CreateHtmlArchiveAndUpload : ToolAction
             return false;
         }
 
-        string prefix = HtmlUpdater.GetArchivePrefix(_parameters.ServerName, _parameters.EnvironmentName,
-            _parameters.ProjectName);
+        string prefix = _archivePrefix;
         string zipFileName =
             $"{prefix}{DateTime.Now.ToString(_parameters.ArchiveDateMask, CultureInfo.InvariantCulture)}{_parameters.ArchiveExtension}";
         string zipFileFullName = Path.Combine(workFolder, zipFileName);

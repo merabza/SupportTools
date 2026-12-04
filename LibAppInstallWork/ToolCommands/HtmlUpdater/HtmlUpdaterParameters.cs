@@ -57,8 +57,10 @@ public sealed class HtmlUpdaterParameters : IParameters
         return true;
     }
 
+    //createMissingPublicHtml: Download Html-ისთვის. Update Html-ს ცარიელი ფოლდერი სერვერის ფაილებს წაშლიდა
     public static async ValueTask<HtmlUpdaterParameters?> Create(SupportToolsParameters supportToolsParameters,
-        string projectName, ServerInfoModel serverInfo, CancellationToken cancellationToken = default)
+        string projectName, ServerInfoModel serverInfo, bool createMissingPublicHtml = false,
+        CancellationToken cancellationToken = default)
     {
         ProjectModel project = supportToolsParameters.GetProjectRequired(projectName);
 
@@ -75,7 +77,8 @@ public sealed class HtmlUpdaterParameters : IParameters
             return null;
         }
 
-        (string? publicHtmlFolder, string? error) = FindPublicHtmlFolder(supportToolsParameters, projectName);
+        (string? publicHtmlFolder, string? error) =
+            FindPublicHtmlFolder(supportToolsParameters, projectName, createMissingPublicHtml);
         if (publicHtmlFolder is null)
         {
             StShared.WriteErrorLine(error ?? "public_html folder is not found", true);
@@ -129,9 +132,10 @@ public sealed class HtmlUpdaterParameters : IParameters
     }
 
     //public_html პროექტის git-ის ლოკალურ ფოლდერშია: {ProjectFolderName}\{GitProjectFolderName}\public_html.
-    //ზუსტად ერთ git-ს უნდა ჰქონდეს
+    //ზუსტად ერთ git-ს უნდა ჰქონდეს. createIfMissing-ით, როცა პროექტს ერთი git აქვს და მისი ფოლდერი არსებობს,
+    //მაგრამ public_html არა, public_html იქმნება
     internal static (string?, string?) FindPublicHtmlFolder(SupportToolsParameters supportToolsParameters,
-        string projectName)
+        string projectName, bool createIfMissing = false)
     {
         ProjectModel project = supportToolsParameters.GetProjectRequired(projectName);
         if (string.IsNullOrWhiteSpace(project.ProjectFolderName))
@@ -156,6 +160,23 @@ public sealed class HtmlUpdaterParameters : IParameters
         }
 
         candidates = [.. candidates.Distinct(StringComparer.OrdinalIgnoreCase)];
+        if (candidates.Count == 0 && createIfMissing && project.GitProjectNames.Count == 1)
+        {
+            string? gitFolderName = supportToolsParameters.Gits.GetValueOrDefault(project.GitProjectNames[0])
+                ?.GitProjectFolderName;
+            if (!string.IsNullOrWhiteSpace(gitFolderName))
+            {
+                string gitFolder = Path.Combine(project.ProjectFolderName, gitFolderName);
+                if (Directory.Exists(gitFolder))
+                {
+                    string folder = Path.Combine(gitFolder, PublicHtmlFolderName);
+                    Directory.CreateDirectory(folder);
+                    StShared.ConsoleWriteInformationLine(null, true, "Created folder {0}", folder);
+                    return (folder, null);
+                }
+            }
+        }
+
         return candidates.Count switch
         {
             1 => (candidates[0], null),

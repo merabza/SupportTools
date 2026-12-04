@@ -47,5 +47,8 @@ public enum EProjectServerTools
     RestoreDatabaseFromFileStorageToNewDatabase, //ფაილსაცავიდან არჩეული ბექაპის ფაილის სერვერზე გადაგზავნა და მისი ახალ ბაზად აღდგენა.
 
     //ZipPublicHtml=>UploadArchive=>(WebAgent)DownloadArchive=>MirrorToHtmlDeployFolder
-    HtmlUpdater //IsHtml პროექტის public_html ფოლდერის დაარქივება, ფაილსაცავში ატვირთვა და სერვერზე ფაილების განახლება
+    HtmlUpdater, //IsHtml პროექტის public_html ფოლდერის დაარქივება, ფაილსაცავში ატვირთვა და სერვერზე ფაილების განახლება
+
+    //(WebAgent)ZipHtmlDeployFolder=>UploadArchive=>DownloadArchive=>BackupLocalPublicHtml=>MirrorToPublicHtml
+    HtmlDownloader //IsHtml პროექტის სერვერზე არსებული html ფაილების ჩამოტვირთვა ლოკალურ public_html ფოლდერში
 }
