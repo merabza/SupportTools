@@ -114,4 +114,33 @@ public sealed class GitFolderStatusTests
         // Assert
         Assert.Equal(new GitFolderStatus(null, "main", true, false), status);
     }
+
+    //a merge that stopped on a conflict: the "u" lines are the unmerged files; the path is the last field and may hold
+    //spaces, and git quotes a path with non-ASCII bytes
+    [Fact]
+    public void Parse_WhenThereAreUnmergedFiles_ListsThem()
+    {
+        // Act
+        var status = GitFolderStatus.Parse(
+            $"# branch.oid {Commit}\n# branch.head main\n# branch.upstream origin/main\n# branch.ab +1 -1\n" +
+            "u UU N... 100644 100644 100644 100644 abc def 012 Directory.Packages.props\n" +
+            "u AA N... 000000 100644 100644 100644 000 def 012 New Folder/a b.txt\n" +
+            "u UU N... 100644 100644 100644 100644 abc def 012 \"\\341\\203\\244.txt\"\n" +
+            "1 M. N... 100644 100644 100644 abc abc Readme.txt\n");
+
+        // Assert
+        Assert.True(status.HasChanges);
+        Assert.Equal(["Directory.Packages.props", "New Folder/a b.txt", "ფ.txt"], status.UnmergedFiles);
+    }
+
+    [Fact]
+    public void Parse_WhenThereAreNoUnmergedFiles_ListsNone()
+    {
+        // Act
+        var status = GitFolderStatus.Parse(
+            $"# branch.oid {Commit}\n# branch.head main\n1 .M N... 100644 100644 100644 abc abc Readme.txt\n");
+
+        // Assert
+        Assert.Empty(status.UnmergedFiles);
+    }
 }

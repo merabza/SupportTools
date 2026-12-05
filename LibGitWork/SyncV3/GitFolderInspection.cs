@@ -14,7 +14,8 @@ internal sealed record GitFolderInspection(
 
     //V2-ის Phase1-ის ლოკალური ნაწილი, ქსელის გარეშე: არარსებული ფოლდერი დასაკლონია; არსებული git-ის რეპოზიტორია უნდა
     //იყოს და იმავე მისამართიდან დაკლონილი; .gitignore-ით გამორიცხული ფაილები ქეშიდან იშლება; ცვლილებები (მათ შორის
-    //ახალი ფაილები) commit-ისთვის ემზადება (git add .)
+    //ახალი ფაილები) commit-ისთვის ემზადება (git add .). დაუსრულებელი merge-ის ან rebase-ის ფოლდერი add-ის გარეშე
+    //შეცდომად რჩება (GitUnfinishedMerge)
     public static GitFolderInspection Inspect(GitFolderCommands commands, GitSyncFolder folder)
     {
         string path = folder.FolderPath;
@@ -60,6 +61,12 @@ internal sealed record GitFolderInspection(
             return Failed(folder, statusResult.Error.Description);
         }
 
+        string? unfinishedMerge = GitUnfinishedMerge.Describe(path, statusResult.Value.UnmergedFiles);
+        if (unfinishedMerge is not null)
+        {
+            return Failed(folder, unfinishedMerge);
+        }
+
         if (statusResult.Value.HasChanges)
         {
             Result addResult = commands.AddAll(path);
@@ -80,6 +87,12 @@ internal sealed record GitFolderInspection(
         if (statusResult.IsFailure)
         {
             return Failed(folder, statusResult.Error.Description);
+        }
+
+        string? unfinishedMerge = GitUnfinishedMerge.Describe(folder.FolderPath, statusResult.Value.UnmergedFiles);
+        if (unfinishedMerge is not null)
+        {
+            return Failed(folder, unfinishedMerge);
         }
 
         return statusResult.Value.HasChanges

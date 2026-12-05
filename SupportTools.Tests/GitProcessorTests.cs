@@ -332,6 +332,59 @@ public sealed class GitProcessorTests : IDisposable
         VerifyLogged(LogLevel.Error, "cannot pull");
     }
 
+    //both sides changed the same file: the pull (a merge) stops on the conflict and names the file at once
+    [Fact]
+    public void Pull_WhenItStopsOnAConflict_ReportsTheConflictedFiles()
+    {
+        // Arrange
+        string remote = CreateRemote();
+        string clone = CloneRemote(remote, "Mine");
+        RunGit("-C", clone, "config", "pull.rebase", "false");
+        string other = CloneRemote(remote, "Other");
+        CommitFile(other, SeedFileName, "the other side");
+        RunGit("-C", other, "push");
+        CommitFile(clone, SeedFileName, "this side");
+
+        // Act
+        bool result = CreateSut(clone).Pull();
+
+        // Assert
+        Assert.False(result);
+        VerifyLogged(LogLevel.Error,
+            $"{clone} has an unfinished merge (conflicts in {SeedFileName}): resolve the merge by hand (fix the files, git add, git commit, or git merge --abort) and sync again");
+    }
+
+    //a name with a space is one file; a file changed on one side only is not unmerged
+    [Fact]
+    public void GetUnmergedFiles_WhenAPullStoppedOnAConflict_ReturnsTheConflictedFiles()
+    {
+        // Arrange
+        string remote = CreateRemote();
+        string clone = CloneRemote(remote, "Mine");
+        File.WriteAllText(Path.Combine(clone, "Only here.txt"), "only here");
+        GitTestRepositories.StopPullOnConflict(clone, CloneRemote(remote, "Other"), "a b.txt", false);
+
+        // Act
+        Result<string[]> result = CreateSut(clone).GetUnmergedFiles();
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(["a b.txt"], result.Value);
+    }
+
+    [Fact]
+    public void DescribeUnfinishedMerge_WhenTheCloneIsClean_ReturnsNull()
+    {
+        // Arrange
+        string clone = CloneRemote(CreateRemote(), "Mine");
+
+        // Act
+        string? description = CreateSut(clone).DescribeUnfinishedMerge();
+
+        // Assert
+        Assert.Null(description);
+    }
+
     [Fact]
     public void GetRemoteOriginUrl_WhenCloned_ReturnsTheOriginAddressWithoutTheLineBreak()
     {
