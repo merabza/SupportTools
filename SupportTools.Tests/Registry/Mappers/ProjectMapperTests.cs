@@ -748,6 +748,22 @@ public sealed class ProjectMapperTests
         };
     }
 
+    //"New project" of the project cruder stored null Endpoints and RouteClasses (DictionaryFieldEditor's default),
+    //and the file still holds such projects
+    [Fact]
+    public void ToContract_WhenEndpointsAndRouteClassesAreNull_SendsEmptyLists()
+    {
+        // Arrange
+        var project = new ProjectModel { Endpoints = null!, RouteClasses = null! };
+
+        // Act
+        StsProjectDataModel result = ContractOf(project);
+
+        // Assert
+        Assert.Empty(result.Endpoints);
+        Assert.Empty(result.RouteClasses);
+    }
+
     private static StsProjectDataModel ContractOf(ProjectModel project)
     {
         return ProjectMapper.ToContract(ProjectTestData.Name, project, MapperTestHelpers.WindowsPathMapper());

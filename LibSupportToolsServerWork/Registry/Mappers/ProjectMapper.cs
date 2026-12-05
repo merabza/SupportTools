@@ -65,7 +65,7 @@ public static class ProjectMapper
             AllowToolsList = [.. project.AllowToolsList.Select(x => x.ToString())],
             Endpoints =
             [
-                .. project.Endpoints.Select(x => new StsProjectEndpointDataModel
+                .. (project.Endpoints ?? []).Select(x => new StsProjectEndpointDataModel
                 {
                     Name = x.Key,
                     EndpointName = x.Value.EndpointName,
@@ -79,7 +79,7 @@ public static class ProjectMapper
             ],
             RouteClasses =
             [
-                .. project.RouteClasses.Select(x => new StsProjectRouteClassDataModel
+                .. (project.RouteClasses ?? []).Select(x => new StsProjectRouteClassDataModel
                 {
                     Name = x.Key, Root = x.Value.Root, ApiVersion = x.Value.Version, Base = x.Value.Base
                 })
