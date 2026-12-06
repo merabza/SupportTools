@@ -144,6 +144,15 @@ public sealed class GitSyncToolAction : ToolAction
             return false;
         }
 
+        //კონფლიქტზე შეჩერებული pull-ის (დაუსრულებელი merge-ის) ფოლდერი არ კომიტდება: add . და commit merge-ს
+        //კონფლიქტის ნიშნებიანად დაასრულებდა და remote-ზე გაგზავნიდა
+        string? unfinishedMerge = GitProcessor.DescribeUnfinishedMerge();
+        if (unfinishedMerge is not null)
+        {
+            StShared.WriteErrorLine($"{_projectFolderName} {unfinishedMerge}", true, _logger);
+            return false;
+        }
+
         //ამოვკრიფოთ ყველა ფაილის სახელი, რომელიც .gitignore ფაილის მიხედვით არ ეკუთვნის ქეშირებას
         //git -C {GitPatch} ls-files -i --exclude-from=.gitignore -c
         Result<string[]> getRedundantCachedFilesListResult = GitProcessor.GetRedundantCachedFilesList();

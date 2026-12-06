@@ -187,6 +187,109 @@ public sealed class GitFolderInspectionTests : IDisposable
             inspection.ErrorMessage, StringComparison.Ordinal);
     }
 
+    //the pull of a diverged branch stopped on a conflict (2026-12-05, AppCliTools): the folder keeps the conflict
+    //markers and MERGE_HEAD, and add . and commit would push them, so the folder fails and nothing is staged
+    [Fact]
+    public void Inspect_WhenAMergeStoppedOnAConflict_FailsWithoutStaging()
+    {
+        // Arrange
+        string folder = Clone("A");
+        GitTestRepositories.StopPullOnConflict(folder, Clone("B"), "Readme.txt", false);
+        File.WriteAllText(Path.Combine(folder, "New.txt"), "new");
+
+        // Act
+        GitFolderInspection inspection = Inspect(folder);
+
+        // Assert
+        Assert.Equal(EGitFolderInspectionKind.Failed, inspection.Kind);
+        Assert.False(inspection.HasChanges);
+        Assert.Equal(
+            "has an unfinished merge (conflicts in Readme.txt): resolve the merge by hand (fix the files, git add, git commit, or git merge --abort) and sync again",
+            inspection.ErrorMessage);
+        Assert.Equal("UU Readme.txt\n?? New.txt",
+            GitTestRepositories.RunGit("-C", folder, "status", "--porcelain").ReplaceLineEndings("\n"));
+    }
+
+    //the conflicts were resolved and staged, but the merge was not committed: MERGE_HEAD alone stops the commit
+    [Fact]
+    public void Inspect_WhenTheResolvedMergeIsNotCommitted_Fails()
+    {
+        // Arrange
+        string folder = Clone("A");
+        GitTestRepositories.StopPullOnConflict(folder, Clone("B"), "Readme.txt", false);
+        File.WriteAllText(Path.Combine(folder, "Readme.txt"), "resolved");
+        GitTestRepositories.RunGit("-C", folder, "add", "Readme.txt");
+
+        // Act
+        GitFolderInspection inspection = Inspect(folder);
+
+        // Assert
+        Assert.Equal(EGitFolderInspectionKind.Failed, inspection.Kind);
+        Assert.StartsWith("has an unfinished merge (no conflicted files left): ", inspection.ErrorMessage,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Inspect_WhenARebaseStoppedOnAConflict_Fails()
+    {
+        // Arrange
+        string folder = Clone("A");
+        GitTestRepositories.StopPullOnConflict(folder, Clone("B"), "Readme.txt", true);
+
+        // Act
+        GitFolderInspection inspection = Inspect(folder);
+
+        // Assert
+        Assert.Equal(EGitFolderInspectionKind.Failed, inspection.Kind);
+        Assert.Equal(
+            "has an unfinished rebase (conflicts in Readme.txt): resolve the rebase by hand (fix the files, git add, git rebase --continue, or git rebase --abort) and sync again",
+            inspection.ErrorMessage);
+    }
+
+    //in a linked worktree .git is a file that points to the git folder of the worktree, where MERGE_HEAD is
+    [Fact]
+    public void Inspect_WhenAResolvedMergeIsNotCommittedInAWorktree_Fails()
+    {
+        // Arrange
+        string folder = Clone("A");
+        string worktree = Path.Combine(_tempFolder, "Worktree");
+        GitTestRepositories.RunGit("-C", folder, "worktree", "add", "-b", "feature", worktree, "origin/main");
+        string other = Clone("B");
+        GitTestRepositories.CommitChange(other, "Readme.txt", "the other side");
+        GitTestRepositories.RunGit("-C", other, "push", "origin", "HEAD:main");
+        GitTestRepositories.CommitChange(worktree, "Readme.txt", "this side");
+        GitTestRepositories.RunGit("-C", worktree, "fetch");
+        Assert.NotEqual(0, GitTestRepositories.RunGitExitCode("-C", worktree, "merge", "origin/main"));
+        File.WriteAllText(Path.Combine(worktree, "Readme.txt"), "resolved");
+        GitTestRepositories.RunGit("-C", worktree, "add", "Readme.txt");
+
+        // Act
+        GitFolderInspection inspection = Inspect(worktree);
+
+        // Assert
+        Assert.Equal(EGitFolderInspectionKind.Failed, inspection.Kind);
+        Assert.StartsWith("has an unfinished merge (no conflicted files left): ", inspection.ErrorMessage,
+            StringComparison.Ordinal);
+    }
+
+    //the work folder clone is never committed either, but its unfinished merge gets the same clear message
+    [Fact]
+    public void Inspect_WhenAMergeStoppedInTheWorkFolderClone_FailsWithTheMergeMessage()
+    {
+        // Arrange
+        string folder = Clone("A");
+        GitTestRepositories.StopPullOnConflict(folder, Clone("B"), "Readme.txt", false);
+
+        // Act
+        GitFolderInspection inspection =
+            GitFolderInspection.Inspect(_commands, new GitSyncFolder("RepoA", _remote, null, folder));
+
+        // Assert
+        Assert.Equal(EGitFolderInspectionKind.Failed, inspection.Kind);
+        Assert.StartsWith("has an unfinished merge (conflicts in Readme.txt): ", inspection.ErrorMessage,
+            StringComparison.Ordinal);
+    }
+
     private GitFolderInspection Inspect(string folder)
     {
         return GitFolderInspection.Inspect(_commands, new GitSyncFolder("RepoA", _remote, "Project", folder));

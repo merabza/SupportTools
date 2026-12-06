@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 
 namespace LibGitWork.SyncV3;
 
@@ -12,10 +13,15 @@ internal sealed record GitFolderStatus(
     bool HasChanges)
 {
     private const string OriginPrefix = "origin/";
+    private const int UnmergedLineFieldCount = 11;
 
     //HEAD-ის branch, როცა მას upstream საერთოდ არ აქვს (მაგალითად, აქ შექმნილი და ჯერ გამოუქვეყნებელი). null-ია, როცა
     //upstream აქვს (სხვა remote-ისაც) ან HEAD detached-ია
     public string? BranchWithoutUpstream { get; init; }
+
+    //შეუთავსებელი (unmerged) ფაილები: შეჩერებული merge-ის, rebase-ის ან სხვა ოპერაციის კონფლიქტები ("u" სტრიქონები).
+    //ასეთი ფოლდერი არ კომიტდება, რომ კონფლიქტის ნიშნები (<<<<<<<) remote-ზე არ მოხვდეს
+    public IReadOnlyList<string> UnmergedFiles { get; init; } = [];
 
     public static GitFolderStatus Parse(string output)
     {
@@ -25,6 +31,7 @@ internal sealed record GitFolderStatus(
         string? upstreamBranch = null;
         bool trackingRefDiffers = true;
         bool hasChanges = false;
+        List<string> unmergedFiles = [];
         foreach (string line in output.Split('\n',
                      StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
@@ -32,6 +39,13 @@ internal sealed record GitFolderStatus(
             if (!line.StartsWith('#'))
             {
                 hasChanges = true;
+                //u <XY> <sub> <m1> <m2> <m3> <mW> <h1> <h2> <h3> <path>: გზა ბოლო ველია და ჰარებსაც შეიძლება შეიცავდეს
+                string[] fields = line.Split(' ', UnmergedLineFieldCount);
+                if (fields.Length == UnmergedLineFieldCount && fields[0] == "u")
+                {
+                    unmergedFiles.Add(GitProcessor.UnquoteGitPath(fields[^1]));
+                }
+
                 continue;
             }
 
@@ -56,9 +70,11 @@ internal sealed record GitFolderStatus(
             }
         }
 
-        return new GitFolderStatus(headCommit, upstreamBranch, trackingRefDiffers, hasChanges)
+        var status = new GitFolderStatus(headCommit, upstreamBranch, trackingRefDiffers, hasChanges)
         {
             BranchWithoutUpstream = hasUpstream ? null : branchName
         };
+        //კონფლიქტების გარეშე სია ნაგულისხმევი ცარიელი მასივი რჩება, რომ ჩანაწერების შედარება (Equals) არ შეიცვალოს
+        return unmergedFiles.Count == 0 ? status : status with { UnmergedFiles = unmergedFiles };
     }
 }

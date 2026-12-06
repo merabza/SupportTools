@@ -218,12 +218,24 @@ internal sealed class GitRepositorySyncer
 
             if (result.IsFailure)
             {
-                outcome.Error = result.Error.Description;
+                outcome.Error = state == GitState.Diverged
+                    ? DescribeStoppedPull(folder) ?? result.Error.Description
+                    : result.Error.Description;
                 return;
             }
         }
 
         outcome.Error = $"the sync did not finish in {MaxSyncSteps} steps";
+    }
+
+    //კონფლიქტზე შეჩერებული pull ფოლდერს დაუსრულებელი merge-ით (ან rebase-ით) ტოვებს: შეცდომა კონფლიქტის ფაილებს
+    //ასახელებს. null, როცა pull სხვა მიზეზით ჩავარდა
+    private string? DescribeStoppedPull(GitSyncFolder folder)
+    {
+        Result<GitFolderStatus> statusResult = _commands.ReadStatus(folder.FolderPath);
+        return statusResult.IsFailure
+            ? null
+            : GitUnfinishedMerge.Describe(folder.FolderPath, statusResult.Value.UnmergedFiles);
     }
 
     //V2-ის GitProcessor.GetGitState-ის წესი: HEAD, upstream და მათი საერთო წინაპარი

@@ -46,6 +46,36 @@ internal static class GitTestRepositories
 
     public static string RunGit(params string[] arguments)
     {
+        (int exitCode, string output, string errorOutput) = Execute(arguments);
+        Assert.True(exitCode == 0, $"git {string.Join(' ', arguments)} failed: {errorOutput}");
+        return output;
+    }
+
+    public static int RunGitExitCode(params string[] arguments)
+    {
+        return Execute(arguments).ExitCode;
+    }
+
+    //folder and other are clones of the same remote: both change fileName, other pushes, and the pull of folder (a
+    //merge, or a rebase when rebase is true) stops on the conflict and leaves the conflict markers in the file
+    public static void StopPullOnConflict(string folder, string other, string fileName, bool rebase)
+    {
+        CommitChange(other, fileName, "the other side");
+        RunGit("-C", other, "push", "origin", "HEAD");
+        CommitChange(folder, fileName, "this side");
+        Assert.NotEqual(0,
+            RunGitExitCode("-C", folder, "-c", rebase ? "pull.rebase=true" : "pull.rebase=false", "pull"));
+    }
+
+    public static void CommitChange(string repository, string fileName, string content)
+    {
+        File.WriteAllText(Path.Combine(repository, fileName), content);
+        RunGit("-C", repository, "add", "--all");
+        RunGit("-C", repository, "commit", "-m", content);
+    }
+
+    private static (int ExitCode, string Output, string ErrorOutput) Execute(string[] arguments)
+    {
         var startInfo = new ProcessStartInfo("git") { RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (string argument in arguments)
         {
@@ -60,8 +90,7 @@ internal static class GitTestRepositories
         git.BeginErrorReadLine();
         string output = git.StandardOutput.ReadToEnd();
         git.WaitForExit();
-        Assert.True(git.ExitCode == 0, $"git {string.Join(' ', arguments)} failed: {errorOutput}");
-        return output.Trim();
+        return (git.ExitCode, output.Trim(), errorOutput.ToString());
     }
 
     //git keeps its object files read-only, Directory.Delete does not remove such files

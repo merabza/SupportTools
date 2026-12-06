@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Microsoft.Extensions.Logging;
+using LibGitWork.SyncV3;
 using SystemTools.SharedKernel;
 using SystemTools.SystemToolsShared;
 
@@ -166,7 +167,37 @@ fi*/
         }
 
         StShared.WriteErrorLine("cannot pull", _useConsole, _logger);
+        //კონფლიქტზე შეჩერებული pull ფოლდერს დაუსრულებელი merge-ით ტოვებს: ფაილები მაშინვე ჩანს
+        string? unfinishedMerge = DescribeUnfinishedMerge();
+        if (unfinishedMerge is not null)
+        {
+            StShared.WriteErrorLine($"{_projectPath} {unfinishedMerge}", _useConsole, _logger);
+        }
+
         return false;
+    }
+
+    //null, როცა ფოლდერში დაუსრულებელი merge, rebase ან შეუთავსებელი ფაილი არ არის, თორემ შეცდომის ტექსტი, რომელიც
+    //კონფლიქტის ფაილებს ასახელებს (GitUnfinishedMerge). ფაილების სია ვერ წაკითხვის შემთხვევაში სიის გარეშე
+    public string? DescribeUnfinishedMerge()
+    {
+        Result<string[]> unmergedFilesResult = GetUnmergedFiles();
+        return GitUnfinishedMerge.Describe(_projectPath,
+            unmergedFilesResult.IsSuccess ? unmergedFilesResult.Value : []);
+    }
+
+    //შეუთავსებელი (კონფლიქტიანი) ფაილები. core.quotePath=true-ით სახელს UnquoteGitPath აღადგენს
+    public Result<string[]> GetUnmergedFiles()
+    {
+        Result<(string, int)> result = StShared.RunProcessWithOutput(false, null, _git,
+            $"{_switchToProjectPath} -c core.quotePath=true diff --name-only --diff-filter=U");
+        if (result.IsFailure)
+        {
+            return result.Error;
+        }
+
+        return result.Value.Item1.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(UnquoteGitPath).Distinct(StringComparer.Ordinal).ToArray();
     }
 
     //მხოლოდ fast-forward: დაშორებულ ისტორიებს pull არ აერთიანებს, ჩავარდება და ფოლდერს არ ცვლის

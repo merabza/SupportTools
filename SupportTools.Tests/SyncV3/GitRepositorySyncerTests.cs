@@ -145,6 +145,31 @@ public sealed class GitRepositorySyncerTests : IDisposable
         Assert.Equal(["commit", "status", "fetch", "push", "fetch", "pull", "push"], _steps);
     }
 
+    //both sides changed the same line: the pull (here a merge) stops on the conflict, the error names the file, and
+    //nothing reaches the remote
+    [Fact]
+    public void Run_WhenThePullStopsOnAConflict_ReportsTheConflictedFiles()
+    {
+        // Arrange
+        string folder = Clone("A");
+        GitTestRepositories.RunGit("-C", folder, "config", "pull.rebase", "false");
+        GitTestRepositories.CommitChange(folder, "Readme.txt", "this side");
+        GitTestRepositories.CommitChange(_upstream, "Readme.txt", "the other side");
+        GitTestRepositories.RunGit("-C", _upstream, "push", "origin", "HEAD:main");
+        string remoteHead = GitTestRepositories.RunGit("-C", _remote, "rev-parse", "main");
+
+        // Act
+        GitFolderSyncOutcome outcome = Assert.Single(Run(null, folder).Outcomes);
+
+        // Assert
+        Assert.Equal(
+            "has an unfinished merge (conflicts in Readme.txt): resolve the merge by hand (fix the files, git add, git commit, or git merge --abort) and sync again",
+            outcome.Error);
+        Assert.False(outcome.Pushed);
+        Assert.Equal(remoteHead, GitTestRepositories.RunGit("-C", _remote, "rev-parse", "main"));
+        Assert.Equal(["fetch", "pull"], _steps);
+    }
+
     [Fact]
     public void Run_WhenTheFolderIsMissing_ClonesIt()
     {
@@ -533,7 +558,8 @@ public sealed class GitRepositorySyncerTests : IDisposable
         Assert.StartsWith("git remote update failed", outcome.Error, StringComparison.Ordinal);
     }
 
-    //both sides changed the same line: the pull stops on the conflict, which is left for the user
+    //both sides changed the same line: the pull (here a rebase, pull.rebase=true) stops on the conflict, which is left
+    //for the user, and the error names the file
     [Fact]
     public void Run_WhenThePullHitsAConflict_ReportsIt()
     {
@@ -548,7 +574,8 @@ public sealed class GitRepositorySyncerTests : IDisposable
         // Assert
         Assert.True(outcome.Committed);
         Assert.False(outcome.Pushed);
-        Assert.StartsWith("git pull failed", outcome.Error, StringComparison.Ordinal);
+        Assert.StartsWith("has an unfinished rebase (conflicts in Readme.txt): ", outcome.Error,
+            StringComparison.Ordinal);
     }
 
     //the remote refuses every push (its pre-receive hook): after the second refusal the folder fails
