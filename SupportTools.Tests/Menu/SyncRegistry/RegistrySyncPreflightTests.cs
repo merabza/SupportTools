@@ -26,7 +26,7 @@ public sealed class RegistrySyncPreflightTests
         RegistryCollections.FileStorages, RegistryCollections.ApiClients,
         RegistryCollections.DatabaseServerConnections, RegistryCollections.Servers,
         RegistryCollections.GitIgnorePatterns, RegistryCollections.Gits, RegistryCollections.EditorConfigPatterns,
-        RegistryCollections.ProjectTemplates, RegistryCollections.Projects
+        RegistryCollections.ProjectTemplates, RegistryCollections.Projects, RegistryCollections.ProjectModelTemplates
     ];
 
     [Theory]
@@ -94,7 +94,7 @@ public sealed class RegistrySyncPreflightTests
         };
 
         // Act
-        List<string> result = RegistrySyncPreflight.FindKeysDifferingOnlyByCase(parameters, null);
+        List<string> result = RegistrySyncPreflight.FindKeysDifferingOnlyByCase(parameters);
 
         // Assert
         Assert.Equal(["Servers: PAZISI / Pazisi", "Gits: AppA / appA"], result);
@@ -211,6 +211,9 @@ public sealed class RegistrySyncPreflightTests
                 break;
             case RegistryCollections.Projects:
                 parameters.Projects[key] = new ProjectModel();
+                break;
+            case RegistryCollections.ProjectModelTemplates:
+                parameters.ProjectModelTemplates[key] = new ProjectModel();
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(collectionName), collectionName, null);

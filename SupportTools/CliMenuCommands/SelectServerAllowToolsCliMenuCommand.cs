@@ -16,24 +16,33 @@ public sealed class SelectServerAllowToolsCliMenuCommand : CliMenuCommand
 {
     private readonly IParametersManager _parametersManager;
     private readonly string _projectName;
+    private readonly EProjectRecordKind _recordKind;
     private readonly Action<string, Dictionary<string, bool>> _selectTools;
     private readonly string _serverName;
 
+    //recordKind: პროექტის ან პროექტის შაბლონის სერვერი
     public SelectServerAllowToolsCliMenuCommand(IParametersManager parametersManager, string projectName,
-        string serverName) : this(parametersManager, projectName, serverName,
-        (caption, checks) => MenuInputer.MultipleInputFromList(caption, checks))
+        string serverName, EProjectRecordKind recordKind = EProjectRecordKind.Project) : this(parametersManager,
+        projectName, serverName, recordKind, (caption, checks) => MenuInputer.MultipleInputFromList(caption, checks))
+    {
+    }
+
+    internal SelectServerAllowToolsCliMenuCommand(IParametersManager parametersManager, string projectName,
+        string serverName, Action<string, Dictionary<string, bool>> selectTools) : this(parametersManager, projectName,
+        serverName, EProjectRecordKind.Project, selectTools)
     {
     }
 
     //კონსოლიდან არჩევა პარამეტრადაა გამოტანილი, რომ ტესტებმა არჩევანი თვითონ მიაწოდონ (checks-ს ადგილზე ცვლის)
     // ReSharper disable once ConvertToPrimaryConstructor
     internal SelectServerAllowToolsCliMenuCommand(IParametersManager parametersManager, string projectName,
-        string serverName, Action<string, Dictionary<string, bool>> selectTools) : base("Select Allow tools...",
-        EMenuAction.Reload)
+        string serverName, EProjectRecordKind recordKind, Action<string, Dictionary<string, bool>> selectTools) : base(
+        "Select Allow tools...", EMenuAction.Reload)
     {
         _parametersManager = parametersManager;
         _projectName = projectName;
         _serverName = serverName;
+        _recordKind = recordKind;
         _selectTools = selectTools;
     }
 
@@ -41,8 +50,8 @@ public sealed class SelectServerAllowToolsCliMenuCommand : CliMenuCommand
     {
         //პროექტისა და სერვერისათვის შესაძლო ამოცანების ჩამონათვალი (გაშვების შესაძლებლობა)
         var parameters = (SupportToolsParameters)_parametersManager.Parameters;
-        ProjectModel? project = parameters.GetProject(_projectName);
-        ServerInfoModel? server = parameters.GetServerByProject(_projectName, _serverName);
+        ProjectModel? project = parameters.GetProjectRecord(_projectName, _recordKind);
+        ServerInfoModel? server = project?.ServerInfos.GetValueOrDefault(_serverName);
 
         if (project is null || server is null)
         {

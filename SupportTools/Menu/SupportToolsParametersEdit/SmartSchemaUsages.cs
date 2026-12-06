@@ -49,8 +49,8 @@ public static class SmartSchemaUsages
         return usages;
     }
 
-    private static void AddIfUses(List<ItemUsage> usages, string? fieldValue, string smartSchemaName,
-        string menuLink, string propertyName)
+    private static void AddIfUses(List<ItemUsage> usages, string? fieldValue, string smartSchemaName, string menuLink,
+        string propertyName)
     {
         if (fieldValue == smartSchemaName)
         {

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
 using LibAppInstallWork.ToolCommands.HtmlUpdater;
+using LibGitData.Models;
 using Microsoft.Extensions.Logging;
 using Moq;
 using ParametersManagement.LibParameters;
@@ -42,7 +43,8 @@ public sealed class HtmlUpdaterToolCommandTests : IDisposable
             ServerInfos = project.ServerInfos
         };
         _environment.ServerInfo.HtmlDeployFolder = DeployFolder;
-        _publicHtmlFolder = Path.Combine(_environment.ProjectFolder, "Repo", HtmlUpdaterParameters.PublicHtmlFolderName);
+        _publicHtmlFolder =
+            Path.Combine(_environment.ProjectFolder, "Repo", HtmlUpdaterParameters.PublicHtmlFolderName);
         Directory.CreateDirectory(Path.Combine(_publicHtmlFolder, "images"));
         File.WriteAllText(Path.Combine(_publicHtmlFolder, "index.html"), "<html />");
         File.WriteAllText(Path.Combine(_publicHtmlFolder, "images", "logo.png"), "png");
@@ -153,7 +155,7 @@ public sealed class HtmlUpdaterToolCommandTests : IDisposable
     {
         // Arrange
         Directory.Delete(_publicHtmlFolder, true);
-        _environment.Parameters.Gits["Other"] = new LibGitData.Models.GitDataModel { GitProjectFolderName = "Other" };
+        _environment.Parameters.Gits["Other"] = new GitDataModel { GitProjectFolderName = "Other" };
         _environment.Parameters.Projects[UpdaterTestEnvironment.ProjectName].GitProjectNames.Add("Other");
 
         // Act
@@ -170,7 +172,7 @@ public sealed class HtmlUpdaterToolCommandTests : IDisposable
     public void FindPublicHtmlFolder_WhenTwoGitsHaveIt_ReturnsAnError()
     {
         // Arrange
-        _environment.Parameters.Gits["Other"] = new LibGitData.Models.GitDataModel { GitProjectFolderName = "Other" };
+        _environment.Parameters.Gits["Other"] = new GitDataModel { GitProjectFolderName = "Other" };
         _environment.Parameters.Projects[UpdaterTestEnvironment.ProjectName].GitProjectNames.Add("Other");
         Directory.CreateDirectory(Path.Combine(_environment.ProjectFolder, "Other",
             HtmlUpdaterParameters.PublicHtmlFolderName));
@@ -186,8 +188,8 @@ public sealed class HtmlUpdaterToolCommandTests : IDisposable
 
     private async Task<HtmlUpdaterToolCommand> CreateSut()
     {
-        HtmlUpdaterParameters? parameters = await HtmlUpdaterParameters.Create(_environment.Parameters,
-            UpdaterTestEnvironment.ProjectName, _environment.ServerInfo);
+        var parameters = await HtmlUpdaterParameters.Create(_environment.Parameters, UpdaterTestEnvironment.ProjectName,
+            _environment.ServerInfo);
         Assert.NotNull(parameters);
         return new HtmlUpdaterToolCommand("Test", _logger, _environment.CreateHttpClientFactory(), parameters,
             new Mock<IParametersManager>().Object);

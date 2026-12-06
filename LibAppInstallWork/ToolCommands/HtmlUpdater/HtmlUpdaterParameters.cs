@@ -17,11 +17,10 @@ public sealed class HtmlUpdaterParameters : IParameters
     public const string PublicHtmlFolderName = "public_html";
 
     // ReSharper disable once ConvertToPrimaryConstructor
-    public HtmlUpdaterParameters(string projectName, string serverName, string environmentName,
-        string publicHtmlFolder, string htmlDeployFolder, string workFolder, string archiveDateMask,
-        string archiveExtension, string uploadTempExtension, FileStorageData fileStorageForExchange,
-        SmartSchema smartSchemaForExchange, SmartSchema smartSchemaForLocal,
-        InstallerBaseParameters installerBaseParameters)
+    public HtmlUpdaterParameters(string projectName, string serverName, string environmentName, string publicHtmlFolder,
+        string htmlDeployFolder, string workFolder, string archiveDateMask, string archiveExtension,
+        string uploadTempExtension, FileStorageData fileStorageForExchange, SmartSchema smartSchemaForExchange,
+        SmartSchema smartSchemaForLocal, InstallerBaseParameters installerBaseParameters)
     {
         ProjectName = projectName;
         ServerName = serverName;
@@ -72,8 +71,7 @@ public sealed class HtmlUpdaterParameters : IParameters
 
         if (string.IsNullOrWhiteSpace(serverInfo.HtmlDeployFolder))
         {
-            StShared.WriteErrorLine($"Html Deploy Folder is not specified for server {serverInfo.GetItemKey()}",
-                true);
+            StShared.WriteErrorLine($"Html Deploy Folder is not specified for server {serverInfo.GetItemKey()}", true);
             return null;
         }
 

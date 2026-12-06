@@ -69,7 +69,7 @@ public sealed class NpmPackagesCruderTests
     public void GetStatusFor_WhenUsagesAreGiven_AddsTheUsageCountAfterTheDescription()
     {
         // Arrange
-        NpmPackagesCruder sut = new NpmPackagesCruder(_parametersManager.Object, _parameters.NpmPackages, TwoPlacesOf);
+        var sut = new NpmPackagesCruder(_parametersManager.Object, _parameters.NpmPackages, TwoPlacesOf);
 
         // Act & Assert
         Assert.Equal("Fake UI components, Usage count: 2", sut.GetStatusFor("fake-ui-kit"));
@@ -80,7 +80,8 @@ public sealed class NpmPackagesCruderTests
     public void GetStatusFor_WithoutUsages_ShowsOnlyTheDescription()
     {
         // Act & Assert
-        Assert.Equal("Fake UI components", NpmPackagesCruder.Create(_parametersManager.Object).GetStatusFor("fake-ui-kit"));
+        Assert.Equal("Fake UI components",
+            NpmPackagesCruder.Create(_parametersManager.Object).GetStatusFor("fake-ui-kit"));
     }
 
     //the places come at the end of the record menu, before the escape command; choosing one goes to its menu
@@ -88,7 +89,7 @@ public sealed class NpmPackagesCruderTests
     public void GetItemMenu_WhenUsagesAreGiven_ListsThePlacesAsMenuLinks()
     {
         // Arrange
-        NpmPackagesCruder sut = new NpmPackagesCruder(_parametersManager.Object, _parameters.NpmPackages, TwoPlacesOf);
+        var sut = new NpmPackagesCruder(_parametersManager.Object, _parameters.NpmPackages, TwoPlacesOf);
 
         // Act
         List<CliMenuItem> menuItems = CliMenuTestAccess.GetMenuItems(sut.GetItemMenu("fake-ui-kit"));

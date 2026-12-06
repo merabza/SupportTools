@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using AppCliTools.CliTools.Menu.RecentCommandsList;
 using SupportTools.Menu.BaGetter;
 using SupportTools.Menu.CheckAllProjectsBuild;
@@ -31,12 +31,14 @@ using SupportTools.Menu.ProjectGroupsList.ProjectsList.PairedDbObjectsList;
 using SupportTools.Menu.ProjectGroupsList.ProjectsList.ProjectParametersList;
 using SupportTools.Menu.ProjectGroupsList.ProjectsList.ProjectToolsList;
 using SupportTools.Menu.ProjectGroupsList.ProjectsList.ReversePackageDistributionInProject;
+using SupportTools.Menu.ProjectGroupsList.ProjectsList.SaveAsTemplate;
 using SupportTools.Menu.ProjectGroupsList.ProjectsList.SaveEditorConfigAsNewTemplate;
 using SupportTools.Menu.ProjectGroupsList.ProjectsList.SelectProjectAllowTools;
 using SupportTools.Menu.ProjectGroupsList.ProjectsList.ServerInfosList;
 using SupportTools.Menu.ProjectGroupsList.ProjectsList.SyncOneProjectAllGits;
 using SupportTools.Menu.ProjectGroupsList.ReversePackageDistributionInGroup;
 using SupportTools.Menu.ProjectGroupsList.SyncOneGroupAllProjectsGits;
+using SupportTools.Menu.ProjectTemplates;
 using SupportTools.Menu.RemoveUnusedPackageVersions;
 using SupportTools.Menu.ReversePackageDistribution;
 using SupportTools.Menu.ServerInstallations;
@@ -64,6 +66,8 @@ public static class MenuData
         nameof(CreateNewProjectFactoryStrategy),
         //პროექტის დაიმპორტება
         nameof(ImportProjectCliMenuCommandFactoryStrategy),
+        //პროექტების შაბლონები: რედაქტირება, დამატება, წაშლა და შაბლონიდან ახალი პროექტის შექმნა
+        nameof(ProjectTemplatesCliMenuCommandFactoryStrategy),
         //ყველა პროექტის git-ის სინქრონიზაცია V2
         nameof(SyncAllProjectsAllGitsCliMenuCommandV2FactoryStrategy),
         //ყველა პროექტის git-ის სინქრონიზაცია V3 (SupportToolsServer-ის ვერსიებით, პარალელურად)
@@ -119,6 +123,8 @@ public static class MenuData
         nameof(DeleteProjectCliMenuCommandFactoryStrategy),
         //პროექტის ექსპორტი
         nameof(ExportProjectCliMenuCommandFactoryStrategy),
+        //მიმდინარე პროექტიდან ახალი პროექტის შაბლონის შექმნა
+        nameof(SaveAsTemplateCliMenuCommandFactoryStrategy),
         //პროექტის Visual Studio-ში გახსნა
         nameof(OpenByVisualStudioCliMenuCommandFactoryStrategy),
         //პროექტის build-ის შემოწმება

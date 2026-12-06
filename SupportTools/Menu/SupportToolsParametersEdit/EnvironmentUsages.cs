@@ -40,8 +40,7 @@ public static class EnvironmentUsages
         ProjectModel project, string environmentName)
     {
         string projectLink = $"{SupportToolsParameters.FixProjectGroupName(project.ProjectGroupName)}/{projectName}";
-        return project.ServerInfos.Values.Where(x => x.EnvironmentName == environmentName)
-            .OrderBy(x => x.GetItemKey())
+        return project.ServerInfos.Values.Where(x => x.EnvironmentName == environmentName).OrderBy(x => x.GetItemKey())
             .Select(x => CreateUsage(parameters, project, $"{projectLink}/{x.GetItemKey()}"));
     }
 
@@ -50,8 +49,7 @@ public static class EnvironmentUsages
         //HideRemoteOnlyProjects-ისას remote პროექტი ჯგუფების და პროექტების სიებში არ ჩანს (D3)
         if (parameters.HideRemoteOnlyProjects && !ProjectPresence.IsLocal(project))
         {
-            return new EnvironmentUsage($"{path} {HideRemoteOnlyProjectsIsOn}",
-                SupportToolsParametersEditor.MenuName);
+            return new EnvironmentUsage($"{path} {HideRemoteOnlyProjectsIsOn}", SupportToolsParametersEditor.MenuName);
         }
 
         return new EnvironmentUsage(path, path);

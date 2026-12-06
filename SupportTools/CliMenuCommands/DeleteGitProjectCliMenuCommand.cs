@@ -1,9 +1,11 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using AppCliTools.CliMenu;
 using AppCliTools.LibDataInput;
 using ParametersManagement.LibParameters;
+using SupportToolsData;
 using SupportToolsData.Models;
 using SystemTools.SystemToolsShared;
 
@@ -12,23 +14,41 @@ namespace SupportTools.CliMenuCommands;
 public sealed class DeleteGitProjectCliMenuCommand : CliMenuCommand
 {
     private readonly string _gitProjectName;
+    private readonly Func<string, bool> _inputConfirmation;
     private readonly IParametersManager _parametersManager;
     private readonly string _projectName;
+    private readonly EProjectRecordKind _recordKind;
 
-    // ReSharper disable once ConvertToPrimaryConstructor
     public DeleteGitProjectCliMenuCommand(IParametersManager parametersManager, string projectName,
-        string gitProjectName) : base("Delete Git Project", EMenuAction.LevelUp, EMenuAction.Reload, gitProjectName)
+        string gitProjectName) : this(parametersManager, projectName, gitProjectName, EProjectRecordKind.Project)
     {
+    }
+
+    //recordKind: git იშლება პროექტიდან ან პროექტის შაბლონიდან
+    public DeleteGitProjectCliMenuCommand(IParametersManager parametersManager, string projectName,
+        string gitProjectName, EProjectRecordKind recordKind) : this(parametersManager, projectName, gitProjectName,
+        recordKind, question => Inputer.InputBool(question, false, false))
+    {
+    }
+
+    //დადასტურების შეკითხვა პარამეტრადაა გამოტანილი, რომ ტესტებმა პასუხი თვითონ მიაწოდონ
+    // ReSharper disable once ConvertToPrimaryConstructor
+    internal DeleteGitProjectCliMenuCommand(IParametersManager parametersManager, string projectName,
+        string gitProjectName, EProjectRecordKind recordKind, Func<string, bool> inputConfirmation) : base(
+        "Delete Git Project", EMenuAction.LevelUp, EMenuAction.Reload, gitProjectName)
+    {
+        _inputConfirmation = inputConfirmation;
         _parametersManager = parametersManager;
         _projectName = projectName;
         _gitProjectName = gitProjectName;
+        _recordKind = recordKind;
     }
 
     protected override async ValueTask<bool> RunBody(CancellationToken cancellationToken = default)
     {
         var parameters = (SupportToolsParameters)_parametersManager.Parameters;
 
-        List<string> gitProjectNames = parameters.GetGitProjectNames(_projectName);
+        List<string> gitProjectNames = parameters.GetProjectRecord(_projectName, _recordKind)?.GitProjectNames ?? [];
 
         if (!gitProjectNames.Contains(_gitProjectName))
         {
@@ -37,9 +57,8 @@ public sealed class DeleteGitProjectCliMenuCommand : CliMenuCommand
             return false;
         }
 
-        if (!Inputer.InputBool(
-                $"This will Delete Git Project with Name {_gitProjectName}, from this project. are you sure?", false,
-                false))
+        if (!_inputConfirmation(
+                $"This will Delete Git Project with Name {_gitProjectName}, from this project. are you sure?"))
         {
             return false;
         }

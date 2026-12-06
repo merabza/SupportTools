@@ -65,6 +65,42 @@ public sealed class RegistryRecordDiffTests
         Assert.Equal([new RegistryFieldDifference(fieldName, "***", "***")], result);
     }
 
+    //a project template shows the fields of its project, and the secret of the project stays hidden
+    [Fact]
+    public void Compare_WhenProjectTemplatesDiffer_ShowsProjectFieldsAndHidesTheKeyGuidPart()
+    {
+        // Arrange
+        var local = new ProjectModelTemplateContract
+        {
+            Project = new StsProjectDataModel
+            {
+                Name = string.Empty,
+                ProjectType = "IsService",
+                KeyGuidPart = "fake-local-secret",
+                MainProjectName = "{ProjectName}"
+            }
+        };
+        var server = new ProjectModelTemplateContract
+        {
+            Project = new StsProjectDataModel
+            {
+                Name = string.Empty,
+                ProjectType = "IsService",
+                KeyGuidPart = "fake-server-secret",
+                MainProjectName = "{ProjectName}Api"
+            }
+        };
+
+        // Act
+        List<RegistryFieldDifference> result = RegistryRecordDiff.Compare(local, server);
+
+        // Assert
+        Assert.Equal([
+            new RegistryFieldDifference("Project.KeyGuidPart", "***", "***"),
+            new RegistryFieldDifference("Project.MainProjectName", "{ProjectName}", "{ProjectName}Api")
+        ], result);
+    }
+
     //a secret is hidden at any depth, and a missing side shows null
     [Fact]
     public void Compare_WhenNestedSecretExistsOnOneSideOnly_HidesItAndShowsTheMissingSideAsNull()

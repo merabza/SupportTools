@@ -24,12 +24,11 @@ public static class NpmPackageUsages
 
             string projectLink = UsagePlaces.ProjectLink(projectName, project);
             string path = $"{projectLink}/{fieldName}";
-            usages.Add(UsagePlaces.HiddenRemoteProjectUsage(parameters, project, path) ??
-                       (project.IsDbTools()
-                           ? new ItemUsage(
-                               $"{path} ({UsagePlaces.FieldName(nameof(ProjectModel.ProjectType))} is {project.ProjectType})",
-                               projectLink)
-                           : new ItemUsage(path, path)));
+            usages.Add(UsagePlaces.HiddenRemoteProjectUsage(parameters, project, path) ?? (project.IsDbTools()
+                ? new ItemUsage(
+                    $"{path} ({UsagePlaces.FieldName(nameof(ProjectModel.ProjectType))} is {project.ProjectType})",
+                    projectLink)
+                : new ItemUsage(path, path)));
         }
 
         return usages;

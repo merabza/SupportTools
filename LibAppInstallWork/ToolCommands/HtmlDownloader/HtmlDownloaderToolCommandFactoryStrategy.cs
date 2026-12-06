@@ -39,7 +39,7 @@ public sealed class HtmlDownloaderToolCommandFactoryStrategy : IToolCommandFacto
         var supportToolsParameters = (SupportToolsParameters)parametersManager.Parameters;
 
         //Download Html-ს Update Html-ის იგივე პარამეტრები სჭირდება: public_html, HtmlDeployFolder და ფაილსაცავი
-        HtmlUpdaterParameters? htmlUpdaterParameters =
+        var htmlUpdaterParameters =
             await HtmlUpdaterParameters.Create(supportToolsParameters, projectName, serverInfo, true,
                 cancellationToken);
         if (htmlUpdaterParameters is not null)

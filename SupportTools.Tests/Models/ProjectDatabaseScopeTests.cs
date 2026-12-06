@@ -33,8 +33,9 @@ public sealed class ProjectDatabaseScopeTests
         var project = new ProjectModel { ProjectType = EProjectType.IsService };
 
         Assert.All(Enum.GetValues<EProjectTools>(), tool => Assert.True(project.IsToolVisible(tool)));
-        Assert.Equal(Enum.GetValues<EProjectServerTools>()
-                .Where(x => x is not (EProjectServerTools.HtmlUpdater or EProjectServerTools.HtmlDownloader)),
+        Assert.Equal(
+            Enum.GetValues<EProjectServerTools>().Where(x =>
+                x is not (EProjectServerTools.HtmlUpdater or EProjectServerTools.HtmlDownloader)),
             Enum.GetValues<EProjectServerTools>().Where(project.IsToolVisible));
     }
 

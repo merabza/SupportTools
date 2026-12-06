@@ -125,8 +125,8 @@ public sealed class CreateGitIgnoreCliMenuCommandTests : IDisposable
     {
         // Arrange
         await File.WriteAllBytesAsync(_gitIgnoreFileName, OldContent);
-        var sut = new CreateGitIgnoreCliMenuCommand(new Mock<ILogger>().Object, _parametersManager.Object,
-            ProjectName, GitProjectName);
+        var sut = new CreateGitIgnoreCliMenuCommand(new Mock<ILogger>().Object, _parametersManager.Object, ProjectName,
+            GitProjectName);
 
         // Act
         //the test host has no console to read a key from, so the question is written and then ReadKey throws

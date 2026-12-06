@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 using AppCliTools.CliParametersEdit;
 using Microsoft.Extensions.DependencyInjection;
@@ -71,8 +70,7 @@ public sealed class SmartSchemaUsagesTests
         ItemUsage result = Assert.Single(SmartSchemaUsages.Find(_parameters, SchemaName));
 
         // Assert
-        Assert.Equal(
-            new ItemUsage("G1/App/Dev Database Parameters/Smart Schema Name (Uses Database is off)", "G1/App"),
+        Assert.Equal(new ItemUsage("G1/App/Dev Database Parameters/Smart Schema Name (Uses Database is off)", "G1/App"),
             result);
     }
 

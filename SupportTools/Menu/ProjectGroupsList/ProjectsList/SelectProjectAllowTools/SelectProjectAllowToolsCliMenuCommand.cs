@@ -16,20 +16,36 @@ public sealed class SelectProjectAllowToolsCliMenuCommand : CliMenuCommand
 {
     private readonly IParametersManager _parametersManager;
     private readonly string _projectName;
+    private readonly EProjectRecordKind _recordKind;
     private readonly Action<string, Dictionary<string, bool>> _selectTools;
 
     public SelectProjectAllowToolsCliMenuCommand(IParametersManager parametersManager, string projectName) : this(
-        parametersManager, projectName, (caption, checks) => MenuInputer.MultipleInputFromList(caption, checks))
+        parametersManager, projectName, EProjectRecordKind.Project)
+    {
+    }
+
+    //recordKind: პროექტის ან პროექტის შაბლონის ინსტრუმენტები
+    public SelectProjectAllowToolsCliMenuCommand(IParametersManager parametersManager, string projectName,
+        EProjectRecordKind recordKind) : this(parametersManager, projectName, recordKind,
+        (caption, checks) => MenuInputer.MultipleInputFromList(caption, checks))
+    {
+    }
+
+    internal SelectProjectAllowToolsCliMenuCommand(IParametersManager parametersManager, string projectName,
+        Action<string, Dictionary<string, bool>> selectTools) : this(parametersManager, projectName,
+        EProjectRecordKind.Project, selectTools)
     {
     }
 
     //კონსოლიდან არჩევა პარამეტრადაა გამოტანილი, რომ ტესტებმა არჩევანი თვითონ მიაწოდონ (checks-ს ადგილზე ცვლის)
     // ReSharper disable once ConvertToPrimaryConstructor
     internal SelectProjectAllowToolsCliMenuCommand(IParametersManager parametersManager, string projectName,
-        Action<string, Dictionary<string, bool>> selectTools) : base("Select Allow tools...", EMenuAction.Reload)
+        EProjectRecordKind recordKind, Action<string, Dictionary<string, bool>> selectTools) : base(
+        "Select Allow tools...", EMenuAction.Reload)
     {
         _parametersManager = parametersManager;
         _projectName = projectName;
+        _recordKind = recordKind;
         _selectTools = selectTools;
     }
 
@@ -38,7 +54,7 @@ public sealed class SelectProjectAllowToolsCliMenuCommand : CliMenuCommand
         //პროექტისა და სერვერისათვის შესაძლო ამოცანების ჩამონათვალი (გაშვების შესაძლებლობა)
         var parameters = (SupportToolsParameters)_parametersManager.Parameters;
 
-        ProjectModel? project = parameters.GetProject(_projectName);
+        ProjectModel? project = parameters.GetProjectRecord(_projectName, _recordKind);
 
         if (project is null)
         {

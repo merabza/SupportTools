@@ -53,7 +53,8 @@ internal sealed class FakeSupportToolsServer : HttpMessageHandler
         "databaseserverconnections",
         "servers",
         "projecttemplates",
-        "projects"
+        "projects",
+        "projectmodeltemplates"
     ];
 
     private readonly Dictionary<string, Dictionary<string, JObject>> _areas = new(StringComparer.Ordinal);

@@ -76,6 +76,10 @@ public sealed class SupportToolsParameters : IParametersWithFileStorages, IParam
     public DatabasesBackupFilesExchangeParameters? DatabasesBackupFilesExchangeParameters { get; set; }
     public AppProjectCreatorAllParameters? AppProjectCreatorAllParameters { get; set; }
     public Dictionary<string, ProjectModel> Projects { get; init; } = [];
+
+    //პროექტების შაბლონები: პროექტის ყველა პარამეტრი, საიდანაც ახალი პროექტი იქმნება. ტექსტში {ProjectName} და სხვა
+    //{სახელი} კონსტრუქციები პროექტის შექმნისას შეყვანილი მნიშვნელობებით იცვლება
+    public Dictionary<string, ProjectModel> ProjectModelTemplates { get; init; } = [];
     public Dictionary<string, ServerDataModel> Servers { get; init; } = [];
     public Dictionary<string, GitDataModel> Gits { get; init; } = [];
     public Dictionary<string, GitProjectDataModel> GitProjects { get; init; } = [];
@@ -225,6 +229,17 @@ public sealed class SupportToolsParameters : IParametersWithFileStorages, IParam
     public ProjectModel? GetProject(string projectName)
     {
         return Projects.GetValueOrDefault(projectName);
+    }
+
+    //პროექტების ან პროექტების შაბლონების ლექსიკონი
+    public Dictionary<string, ProjectModel> GetProjectRecords(EProjectRecordKind recordKind)
+    {
+        return recordKind == EProjectRecordKind.Template ? ProjectModelTemplates : Projects;
+    }
+
+    public ProjectModel? GetProjectRecord(string recordName, EProjectRecordKind recordKind)
+    {
+        return GetProjectRecords(recordKind).GetValueOrDefault(recordName);
     }
 
     public string? GetGitsFolder(string projectName)

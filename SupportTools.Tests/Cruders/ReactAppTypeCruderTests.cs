@@ -143,7 +143,8 @@ public sealed class ReactAppTypeCruderTests : IDisposable
     public void GetStatusFor_WhenUsagesAreGiven_AddsTheUsageCountAfterTheDescription()
     {
         // Arrange
-        ReactAppTypeCruder sut = new ReactAppTypeCruder(_logger.Object, _parametersManager.Object, _parameters.ReactAppTemplates, TwoPlacesOf);
+        var sut = new ReactAppTypeCruder(_logger.Object, _parametersManager.Object, _parameters.ReactAppTemplates,
+            TwoPlacesOf);
 
         // Act & Assert
         Assert.Equal("FakeTemplate, Usage count: 2", sut.GetStatusFor("FakeReactApp"));
@@ -154,7 +155,8 @@ public sealed class ReactAppTypeCruderTests : IDisposable
     public void GetStatusFor_WithoutUsages_ShowsOnlyTheDescription()
     {
         // Act & Assert
-        Assert.Equal("FakeTemplate", ReactAppTypeCruder.Create(_logger.Object, _parametersManager.Object).GetStatusFor("FakeReactApp"));
+        Assert.Equal("FakeTemplate",
+            ReactAppTypeCruder.Create(_logger.Object, _parametersManager.Object).GetStatusFor("FakeReactApp"));
     }
 
     //the places come at the end of the record menu, before the escape command; choosing one goes to its menu
@@ -162,7 +164,8 @@ public sealed class ReactAppTypeCruderTests : IDisposable
     public void GetItemMenu_WhenUsagesAreGiven_ListsThePlacesAsMenuLinks()
     {
         // Arrange
-        ReactAppTypeCruder sut = new ReactAppTypeCruder(_logger.Object, _parametersManager.Object, _parameters.ReactAppTemplates, TwoPlacesOf);
+        var sut = new ReactAppTypeCruder(_logger.Object, _parametersManager.Object, _parameters.ReactAppTemplates,
+            TwoPlacesOf);
 
         // Act
         List<CliMenuItem> menuItems = CliMenuTestAccess.GetMenuItems(sut.GetItemMenu("FakeReactApp"));
@@ -177,7 +180,8 @@ public sealed class ReactAppTypeCruderTests : IDisposable
     public void GetItemMenu_WithoutUsages_ListsNoPlaces()
     {
         // Act
-        CliMenuSet itemMenu = ReactAppTypeCruder.Create(_logger.Object, _parametersManager.Object).GetItemMenu("FakeReactApp");
+        CliMenuSet itemMenu = ReactAppTypeCruder.Create(_logger.Object, _parametersManager.Object)
+            .GetItemMenu("FakeReactApp");
 
         // Assert
         Assert.DoesNotContain(CliMenuTestAccess.GetMenuItems(itemMenu), x => x.CliMenuCommand is InfoCliMenuCommand);

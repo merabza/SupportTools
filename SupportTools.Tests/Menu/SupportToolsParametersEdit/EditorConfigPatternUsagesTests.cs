@@ -32,8 +32,10 @@ public sealed class EditorConfigPatternUsagesTests
         string noGroup = $"{SupportToolsParameters.FixProjectGroupName(null)}/NoGroup";
 
         // Act & Assert
-        Assert.Equal([new ItemUsage(noGroup, noGroup), new ItemUsage("G1/Beta", "G1/Beta"),
-            new ItemUsage("G2/Alpha", "G2/Alpha")], EditorConfigPatternUsages.Find(_parameters, PatternName));
+        Assert.Equal([
+            new ItemUsage(noGroup, noGroup), new ItemUsage("G1/Beta", "G1/Beta"),
+            new ItemUsage("G2/Alpha", "G2/Alpha")
+        ], EditorConfigPatternUsages.Find(_parameters, PatternName));
     }
 
     [Fact]

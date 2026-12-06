@@ -413,8 +413,9 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
 
         // Assert
         Assert.Single(_publishCalls);
-        Assert.Contains((LogLevel.Warning,
-            "Building the package: cannot create the file manager of the exchange storage"), _logger.Messages);
+        Assert.Contains(
+            (LogLevel.Warning, "Building the package: cannot create the file manager of the exchange storage"),
+            _logger.Messages);
     }
 
     [Fact]

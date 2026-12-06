@@ -329,15 +329,15 @@ public sealed class SupportToolsParametersEditorTests
 
         // Act
         CliMenuSet listMenu = listEditor.GetSubMenu(_parameters)!;
-        CliMenuCommand itemCommand = CliMenuTestAccess.GetMenuItems(listMenu)
-            .Single(x => x.MenuItemName == itemName).CliMenuCommand;
+        CliMenuCommand itemCommand = CliMenuTestAccess.GetMenuItems(listMenu).Single(x => x.MenuItemName == itemName)
+            .CliMenuCommand;
         itemCommand.CountStatus();
         CliMenuSet itemMenu = itemCommand.GetSubMenu()!;
 
         // Assert
         Assert.Equal(expectedStatus, itemCommand.StatusString);
-        InfoCliMenuCommand place = Assert.Single(CliMenuTestAccess.GetMenuItems(itemMenu)
-            .Select(x => x.CliMenuCommand).OfType<InfoCliMenuCommand>());
+        InfoCliMenuCommand place = Assert.Single(CliMenuTestAccess.GetMenuItems(itemMenu).Select(x => x.CliMenuCommand)
+            .OfType<InfoCliMenuCommand>());
         Assert.Equal(expectedPlace, place.Name);
     }
 

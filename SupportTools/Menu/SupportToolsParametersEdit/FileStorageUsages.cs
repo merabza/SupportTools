@@ -22,11 +22,10 @@ public static class FileStorageUsages
         AddIfUses(usages, parameters.FileStorageNameForExchange, fileStorageName, editorLink);
         AddIfUses(usages, parameters.LocalInstallerSettings?.ProgramExchangeFileStorageName, fileStorageName,
             $"{editorLink}/{UsagePlaces.FieldName(nameof(SupportToolsParameters.LocalInstallerSettings))}");
-        AddIfUses(usages, parameters.DatabasesBackupFilesExchangeParameters?.ExchangeFileStorageName,
-            fileStorageName,
+        AddIfUses(usages, parameters.DatabasesBackupFilesExchangeParameters?.ExchangeFileStorageName, fileStorageName,
             $"{editorLink}/{UsagePlaces.FieldName(nameof(SupportToolsParameters.DatabasesBackupFilesExchangeParameters))}");
-        AddIfUses(usages, parameters.AppProjectCreatorAllParameters?.DatabaseExchangeFileStorageName,
-            fileStorageName, ProjectCreatorSubMenuCliMenuCommand.MenuName);
+        AddIfUses(usages, parameters.AppProjectCreatorAllParameters?.DatabaseExchangeFileStorageName, fileStorageName,
+            ProjectCreatorSubMenuCliMenuCommand.MenuName);
 
         foreach ((string projectName, ProjectModel project) in UsagePlaces.ProjectsInMenuOrder(parameters))
         {
@@ -39,8 +38,7 @@ public static class FileStorageUsages
         return usages;
     }
 
-    private static void AddIfUses(List<ItemUsage> usages, string? fieldValue, string fileStorageName,
-        string menuLink)
+    private static void AddIfUses(List<ItemUsage> usages, string? fieldValue, string fileStorageName, string menuLink)
     {
         if (fieldValue == fileStorageName)
         {

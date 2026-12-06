@@ -47,13 +47,13 @@ public sealed class CreateHtmlArchiveAndUpload : ToolAction
 
         if (_logger.IsEnabled(LogLevel.Information))
         {
-            _logger.LogInformation("Archiving {PublicHtmlFolder} to {ZipFileFullName}...",
-                _parameters.PublicHtmlFolder, zipFileFullName);
+            _logger.LogInformation("Archiving {PublicHtmlFolder} to {ZipFileFullName}...", _parameters.PublicHtmlFolder,
+                zipFileFullName);
         }
 
         File.Delete(zipFileFullName);
-        await ZipFile.CreateFromDirectoryAsync(_parameters.PublicHtmlFolder, zipFileFullName,
-            CompressionLevel.Optimal, false, cancellationToken);
+        await ZipFile.CreateFromDirectoryAsync(_parameters.PublicHtmlFolder, zipFileFullName, CompressionLevel.Optimal,
+            false, cancellationToken);
 
         FileManager? exchangeFileManager =
             FileManagersFactory.CreateFileManager(true, _logger, workFolder, _parameters.FileStorageForExchange);

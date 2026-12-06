@@ -103,9 +103,9 @@ public sealed class SelectServerAllowToolsCliMenuCommandTests : IDisposable
 
         // Assert
         Assert.Equal("Select allow tools", caption);
-        Assert.Equal(Enum.GetNames<EProjectServerTools>()
-                .Where(x => x != nameof(EProjectServerTools.HtmlUpdater) &&
-                            x != nameof(EProjectServerTools.HtmlDownloader)),
+        Assert.Equal(
+            Enum.GetNames<EProjectServerTools>().Where(x =>
+                x != nameof(EProjectServerTools.HtmlUpdater) && x != nameof(EProjectServerTools.HtmlDownloader)),
             offered!.Keys);
         Assert.True(offered[nameof(EProjectServerTools.ProgramUpdater)]);
         Assert.False(offered[nameof(EProjectServerTools.ServiceStarter)]);

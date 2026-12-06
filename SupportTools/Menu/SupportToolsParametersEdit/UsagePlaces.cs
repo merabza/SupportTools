@@ -25,11 +25,10 @@ internal static class UsagePlaces
     }
 
     //ჯგუფები და მათი პროექტები მენიუს რიგით
-    public static IEnumerable<KeyValuePair<string, ProjectModel>> ProjectsInMenuOrder(
-        SupportToolsParameters parameters)
+    public static IEnumerable<KeyValuePair<string, ProjectModel>> ProjectsInMenuOrder(SupportToolsParameters parameters)
     {
-        return parameters.Projects
-            .OrderBy(x => SupportToolsParameters.FixProjectGroupName(x.Value.ProjectGroupName)).ThenBy(x => x.Key);
+        return parameters.Projects.OrderBy(x => SupportToolsParameters.FixProjectGroupName(x.Value.ProjectGroupName))
+            .ThenBy(x => x.Key);
     }
 
     //ჯგუფის გარეშე პროექტი ჯგუფების სიაში __No Group__ ჯგუფშია (ProjectGroupsListFactoryStrategy)

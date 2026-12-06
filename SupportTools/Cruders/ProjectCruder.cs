@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using AppCliTools.CliMenu;
@@ -47,53 +48,60 @@ public sealed class ProjectCruder : ParCruder<ProjectModel>
         IParametersManager parametersManager, Dictionary<string, ProjectModel> currentValuesDictionary) : base(
         parametersManager, currentValuesDictionary, "Project", "Projects")
     {
-        string[] gitProjectNamesParameterNames = [nameof(ProjectModel.GitProjectNames)];
-        FieldEditors.Add(new EnumFieldEditor<EProjectType>(nameof(ProjectModel.ProjectType), EProjectType.Standard));
-        FieldEditors.Add(new TextFieldEditor(nameof(ProjectModel.ProjectGroupName)));
-        FieldEditors.Add(new TextFieldEditor(nameof(ProjectModel.ProjectDescription)));
-        FieldEditors.Add(new IntFieldEditor(nameof(ProjectModel.MajorVersion), 1));
-        FieldEditors.Add(new IntFieldEditor(nameof(ProjectModel.MinorVersion)));
-        FieldEditors.Add(new BoolFieldEditor(nameof(ProjectModel.UseAlternativeWebAgent)));
-        FieldEditors.Add(new UseLocalPackagesFieldEditor(nameof(ProjectModel.UseLocalPackages)));
-        FieldEditors.Add(new TextFieldEditor(nameof(ProjectModel.ProgramArchiveDateMask)));
-        FieldEditors.Add(new TextFieldEditor(nameof(ProjectModel.ProgramArchiveExtension)));
-        FieldEditors.Add(new TextFieldEditor(nameof(ProjectModel.ParametersFileDateMask)));
-        FieldEditors.Add(new TextFieldEditor(nameof(ProjectModel.ParametersFileExtension)));
-        FieldEditors.Add(new FolderPathFieldEditor(nameof(ProjectModel.ProjectFolderName)));
-        FieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.SolutionFileName)));
-        FieldEditors.Add(new EditorConfigPatternNameFieldEditor(logger, httpClientFactory,
-            nameof(ProjectModel.EditorConfigPatternName), parametersManager));
-        FieldEditors.Add(new FolderPathFieldEditor(nameof(ProjectModel.ProjectSecurityFolderPath)));
-        FieldEditors.Add(new GitProjectNameFieldEditor(nameof(ProjectModel.MainProjectName),
-            gitProjectNamesParameterNames, CsProjExtension, parametersManager, true));
-        FieldEditors.Add(new GitProjectNameFieldEditor(nameof(ProjectModel.ApiContractsProjectName),
-            gitProjectNamesParameterNames, CsProjExtension, parametersManager));
-        FieldEditors.Add(new GitProjectNameFieldEditor(nameof(ProjectModel.SpaProjectName),
-            gitProjectNamesParameterNames, EsProjExtension, parametersManager));
-        FieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.AppSetEnKeysJsonFileName)));
-        FieldEditors.Add(new TextFieldEditor(nameof(ProjectModel.KeyGuidPart)));
-        FieldEditors.Add(new BoolFieldEditor(nameof(ProjectModel.UsesDatabase), true));
-        FieldEditors.Add(new DatabaseParametersFieldEditor(application, logger, httpClientFactory,
-            nameof(ProjectModel.DevDatabaseParameters), parametersManager));
-        FieldEditors.Add(new DatabaseParametersFieldEditor(application, logger, httpClientFactory,
-            nameof(ProjectModel.ProdCopyDatabaseParameters), parametersManager));
-        FieldEditors.Add(new TextFieldEditor(nameof(ProjectModel.DbContextName)));
-        //FieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.SolutionFileNameWithMigrationProject)));
-        FieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.DataSeederRulesByTableStartupProjectFilePath)));
-        FieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.OldDataConvertorForDataSeeder)));
-        FieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.MigrationStartupProjectFilePath)));
-        FieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.MigrationProjectFilePath)));
-        FieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.PairedDbObjectsResultFileName)));
+        AddFieldEditors(FieldEditors, application, logger, httpClientFactory, parametersManager);
+    }
 
-        //FieldEditors.Add(new EndpointsFieldEditor(nameof(ProjectModel.Endpoints), parametersManager));
-        FieldEditors.Add(new DictionaryFieldEditor<EndpointCruder, EndpointModel>(nameof(ProjectModel.Endpoints),
+    //პროექტის ველების რედაქტორები. იგივე სია აქვს პროექტის შაბლონს (ProjectTemplateCruder)
+    internal static void AddFieldEditors(List<FieldEditor> fieldEditors, IApplication application, ILogger logger,
+        IHttpClientFactory httpClientFactory, IParametersManager parametersManager)
+    {
+        string[] gitProjectNamesParameterNames = [nameof(ProjectModel.GitProjectNames)];
+        fieldEditors.Add(new EnumFieldEditor<EProjectType>(nameof(ProjectModel.ProjectType), EProjectType.Standard));
+        fieldEditors.Add(new TextFieldEditor(nameof(ProjectModel.ProjectGroupName)));
+        fieldEditors.Add(new TextFieldEditor(nameof(ProjectModel.ProjectDescription)));
+        fieldEditors.Add(new IntFieldEditor(nameof(ProjectModel.MajorVersion), 1));
+        fieldEditors.Add(new IntFieldEditor(nameof(ProjectModel.MinorVersion)));
+        fieldEditors.Add(new BoolFieldEditor(nameof(ProjectModel.UseAlternativeWebAgent)));
+        fieldEditors.Add(new UseLocalPackagesFieldEditor(nameof(ProjectModel.UseLocalPackages)));
+        fieldEditors.Add(new TextFieldEditor(nameof(ProjectModel.ProgramArchiveDateMask)));
+        fieldEditors.Add(new TextFieldEditor(nameof(ProjectModel.ProgramArchiveExtension)));
+        fieldEditors.Add(new TextFieldEditor(nameof(ProjectModel.ParametersFileDateMask)));
+        fieldEditors.Add(new TextFieldEditor(nameof(ProjectModel.ParametersFileExtension)));
+        fieldEditors.Add(new FolderPathFieldEditor(nameof(ProjectModel.ProjectFolderName)));
+        fieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.SolutionFileName)));
+        fieldEditors.Add(new EditorConfigPatternNameFieldEditor(logger, httpClientFactory,
+            nameof(ProjectModel.EditorConfigPatternName), parametersManager));
+        fieldEditors.Add(new FolderPathFieldEditor(nameof(ProjectModel.ProjectSecurityFolderPath)));
+        fieldEditors.Add(new GitProjectNameFieldEditor(nameof(ProjectModel.MainProjectName),
+            gitProjectNamesParameterNames, CsProjExtension, parametersManager, true));
+        fieldEditors.Add(new GitProjectNameFieldEditor(nameof(ProjectModel.ApiContractsProjectName),
+            gitProjectNamesParameterNames, CsProjExtension, parametersManager));
+        fieldEditors.Add(new GitProjectNameFieldEditor(nameof(ProjectModel.SpaProjectName),
+            gitProjectNamesParameterNames, EsProjExtension, parametersManager));
+        fieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.AppSetEnKeysJsonFileName)));
+        fieldEditors.Add(new TextFieldEditor(nameof(ProjectModel.KeyGuidPart)));
+        fieldEditors.Add(new BoolFieldEditor(nameof(ProjectModel.UsesDatabase), true));
+        fieldEditors.Add(new DatabaseParametersFieldEditor(application, logger, httpClientFactory,
+            nameof(ProjectModel.DevDatabaseParameters), parametersManager));
+        fieldEditors.Add(new DatabaseParametersFieldEditor(application, logger, httpClientFactory,
+            nameof(ProjectModel.ProdCopyDatabaseParameters), parametersManager));
+        fieldEditors.Add(new TextFieldEditor(nameof(ProjectModel.DbContextName)));
+        //fieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.SolutionFileNameWithMigrationProject)));
+        fieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.DataSeederRulesByTableStartupProjectFilePath)));
+        fieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.OldDataConvertorForDataSeeder)));
+        fieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.MigrationStartupProjectFilePath)));
+        fieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.MigrationProjectFilePath)));
+        fieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.PairedDbObjectsResultFileName)));
+
+        //fieldEditors.Add(new EndpointsFieldEditor(nameof(ProjectModel.Endpoints), parametersManager));
+        fieldEditors.Add(new DictionaryFieldEditor<EndpointCruder, EndpointModel>(nameof(ProjectModel.Endpoints),
             x => new EndpointCruder(parametersManager, x)));
 
-        //FieldEditors.Add(new RouteClassesFieldEditor(nameof(ProjectModel.RouteClasses), parametersManager));
-        FieldEditors.Add(new DictionaryFieldEditor<RouteClassCruder, RouteClassModel>(nameof(ProjectModel.RouteClasses),
+        //fieldEditors.Add(new RouteClassesFieldEditor(nameof(ProjectModel.RouteClasses), parametersManager));
+        fieldEditors.Add(new DictionaryFieldEditor<RouteClassCruder, RouteClassModel>(nameof(ProjectModel.RouteClasses),
             x => new RouteClassCruder(parametersManager, x)));
 
-        FieldEditors.Add(new SimpleNamesListFieldEditor<ProjectNpmPackagesLisCruder>(
+        fieldEditors.Add(new SimpleNamesListFieldEditor<ProjectNpmPackagesLisCruder>(
             nameof(ProjectModel.FrontNpmPackageNames),
             x => new ProjectNpmPackagesLisCruder(logger, httpClientFactory, parametersManager, x)));
     }
@@ -107,18 +115,23 @@ public sealed class ProjectCruder : ParCruder<ProjectModel>
 
     protected override void CheckFieldsEnables(ItemData itemData, string? lastEditedFieldName = null)
     {
-        var project = (ProjectModel)itemData;
+        EnableFields((ProjectModel)itemData, EnableFieldByName);
+    }
+
+    //IsDbTools და UsesDatabase-ის მიხედვით ველების დამალვა. იგივე წესი აქვს პროექტის შაბლონს
+    internal static void EnableFields(ProjectModel project, Action<string, bool> enableFieldByName)
+    {
         bool isDbTools = project.IsDbTools();
         bool showsDatabase = project.ShowsDatabase();
 
         foreach (string fieldName in ApplicationFieldNames)
         {
-            EnableFieldByName(fieldName, !isDbTools);
+            enableFieldByName(fieldName, !isDbTools);
         }
 
         foreach (string fieldName in DatabaseFieldNames)
         {
-            EnableFieldByName(fieldName, showsDatabase);
+            enableFieldByName(fieldName, showsDatabase);
         }
     }
 

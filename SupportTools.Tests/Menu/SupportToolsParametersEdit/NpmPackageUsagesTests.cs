@@ -1,6 +1,5 @@
 ﻿using System;
 using System.IO;
-using System.Linq;
 using System.Threading.Tasks;
 using AppCliTools.CliMenu;
 using AppCliTools.CliParametersEdit;
@@ -23,7 +22,9 @@ public sealed class NpmPackageUsagesTests
             ["Web"] = new ProjectModel { ProjectGroupName = "G2", FrontNpmPackageNames = [PackageName] },
             ["Db"] = new ProjectModel
             {
-                ProjectGroupName = "G1", ProjectType = EProjectType.IsDbTools, FrontNpmPackageNames = [PackageName]
+                ProjectGroupName = "G1",
+                ProjectType = EProjectType.IsDbTools,
+                FrontNpmPackageNames = [PackageName]
             },
             ["Other"] = new ProjectModel { ProjectGroupName = "G1", FrontNpmPackageNames = ["React-Redux"] }
         }

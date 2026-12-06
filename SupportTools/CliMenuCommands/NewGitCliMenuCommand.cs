@@ -7,6 +7,7 @@ using AppCliTools.CliMenu;
 using Microsoft.Extensions.Logging;
 using ParametersManagement.LibParameters;
 using SupportTools.Cruders;
+using SupportToolsData;
 using SupportToolsData.Models;
 using SystemTools.SystemToolsShared;
 
@@ -14,29 +15,42 @@ namespace SupportTools.CliMenuCommands;
 
 public sealed class NewGitCliMenuCommand : CliMenuCommand
 {
-    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly Func<CancellationToken, ValueTask<string?>> _inputGitName;
     private readonly ILogger _logger;
     private readonly IParametersManager _parametersManager;
     private readonly string _projectName;
+    private readonly EProjectRecordKind _recordKind;
 
     //ახალი პროექტის შექმნის ამოცანა
-    // ReSharper disable once ConvertToPrimaryConstructor
+
+    //recordKind: git ემატება პროექტს ან პროექტის შაბლონს
     public NewGitCliMenuCommand(ILogger logger, IHttpClientFactory httpClientFactory,
-        IParametersManager parametersManager, string projectName) : base("Add Git Project", EMenuAction.Reload)
+        IParametersManager parametersManager, string projectName,
+        EProjectRecordKind recordKind = EProjectRecordKind.Project) : this(logger, parametersManager, projectName,
+        recordKind,
+        cancellationToken => GitCruder.Create(logger, httpClientFactory, parametersManager)
+            .GetNameWithPossibleNewName("Git Name", null, null, false, cancellationToken))
+    {
+    }
+
+    //git-ის სახელის შეყვანა პარამეტრადაა გამოტანილი, რომ ტესტებმა პასუხი თვითონ მიაწოდონ
+    // ReSharper disable once ConvertToPrimaryConstructor
+    internal NewGitCliMenuCommand(ILogger logger, IParametersManager parametersManager, string projectName,
+        EProjectRecordKind recordKind, Func<CancellationToken, ValueTask<string?>> inputGitName) : base(
+        "Add Git Project", EMenuAction.Reload)
     {
         _logger = logger;
-        _httpClientFactory = httpClientFactory;
+        _inputGitName = inputGitName;
         _parametersManager = parametersManager;
         _projectName = projectName;
+        _recordKind = recordKind;
     }
 
     protected override async ValueTask<bool> RunBody(CancellationToken cancellationToken = default)
     {
         Console.WriteLine("Add new Git started");
 
-        var gitCruder = GitCruder.Create(_logger, _httpClientFactory, _parametersManager);
-        string? newGitName =
-            await gitCruder.GetNameWithPossibleNewName("Git Name", null, null, false, cancellationToken);
+        string? newGitName = await _inputGitName(cancellationToken);
 
         if (string.IsNullOrWhiteSpace(newGitName))
         {
@@ -46,7 +60,7 @@ public sealed class NewGitCliMenuCommand : CliMenuCommand
 
         //მიმდინარე პარამეტრები
         var parameters = (SupportToolsParameters)_parametersManager.Parameters;
-        ProjectModel? project = parameters.GetProject(_projectName);
+        ProjectModel? project = parameters.GetProjectRecord(_projectName, _recordKind);
 
         if (project is null)
         {

@@ -2,7 +2,7 @@
 
 //რეესტრის კოლექციები. სახელი სინქრონიზაციის მდგომარეობის გასაღებია (RegistrySyncState.Collections), ამიტომ არ
 //იცვლება. Order დამოკიდებულების რიგია (README §4.3): მითითებულ კოლექციას ნაკლები აქვს, ვიდრე მიმთითებელს.
-//Projects ყველაზე ბოლოა
+//Projects ბოლოა მითითებულ კოლექციებს შორის; მის შემდეგ მხოლოდ პროექტების შაბლონებია, რომლებიც FK-ით არავის მიმართავს
 public static class RegistryCollections
 {
     public const string Environments = "Environments";
@@ -23,6 +23,7 @@ public static class RegistryCollections
     public const string ProjectCreatorSettings = "ProjectCreatorSettings";
     public const string StoredFiles = "StoredFiles";
     public const string Projects = "Projects";
+    public const string ProjectModelTemplates = "ProjectModelTemplates";
 
     //ცნობარები და რესურსები სხვა კოლექციას არ მიმართავს
     public const int EnvironmentsOrder = 10;
@@ -62,4 +63,7 @@ public static class RegistryCollections
     //→ Gits, NpmPackages, EditorConfigPatterns, DatabaseServerConnections, SmartSchemas, FileStorages; ServerInfo-ებით
     //Servers, Environments, ApiClients
     public const int ProjectsOrder = 170;
+
+    //პროექტების შაბლონები, თითო JSON დოკუმენტად: სხვა კოლექციებს მხოლოდ ტექსტით ასახელებს, FK-ის გარეშე
+    public const int ProjectModelTemplatesOrder = 175;
 }

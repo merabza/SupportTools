@@ -22,21 +22,23 @@ public sealed class ServerInfoCruder : ParCruder<ServerInfoModel>
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger _logger;
     private readonly string _projectName;
+    private readonly EProjectRecordKind _recordKind;
     private readonly IServiceProvider _serviceProvider;
 
     private ServerInfoCruder(IApplication application, ILogger logger, IHttpClientFactory httpClientFactory,
         IParametersManager parametersManager, Dictionary<string, ServerInfoModel> currentValuesDictionary,
-        string projectName, IServiceProvider serviceProvider) : base(parametersManager, currentValuesDictionary,
-        "Server", "Servers", true)
+        string projectName, EProjectRecordKind recordKind, IServiceProvider serviceProvider) : base(parametersManager,
+        currentValuesDictionary, "Server", "Servers", true)
     {
         _logger = logger;
         _httpClientFactory = httpClientFactory;
         _projectName = projectName;
+        _recordKind = recordKind;
         _serviceProvider = serviceProvider;
 
         var parameters = (SupportToolsParameters)ParametersManager.Parameters;
-        ProjectModel project =
-            parameters.GetProject(_projectName) ?? throw new ArgumentNullException(nameof(projectName));
+        ProjectModel project = parameters.GetProjectRecord(_projectName, _recordKind) ??
+                               throw new ArgumentNullException(nameof(projectName));
 
         FieldEditors.Add(new ServerDataNameFieldEditor(logger, httpClientFactory, nameof(ServerInfoModel.ServerName),
             ParametersManager));
@@ -84,19 +86,31 @@ public sealed class ServerInfoCruder : ParCruder<ServerInfoModel>
         }
     }
 
+    //recordKind: პროექტის ან პროექტის შაბლონის სერვერები
     public static ServerInfoCruder Create(IApplication application, IServiceProvider serviceProvider, ILogger logger,
-        IHttpClientFactory httpClientFactory, IParametersManager parametersManager, string projectName)
+        IHttpClientFactory httpClientFactory, IParametersManager parametersManager, string projectName,
+        EProjectRecordKind recordKind = EProjectRecordKind.Project)
     {
         var parameters = (SupportToolsParameters)parametersManager.Parameters;
-        Dictionary<string, ServerInfoModel> currentValuesDictionary = parameters.GetProject(projectName)?.ServerInfos ??
-                                                                      throw new ArgumentNullException(
-                                                                          nameof(projectName));
+        Dictionary<string, ServerInfoModel> currentValuesDictionary =
+            parameters.GetProjectRecord(projectName, recordKind)?.ServerInfos ??
+            throw new ArgumentNullException(nameof(projectName));
         return new ServerInfoCruder(application, logger, httpClientFactory, parametersManager, currentValuesDictionary,
-            projectName, serviceProvider);
+            projectName, recordKind, serviceProvider);
     }
 
     public override void FillDetailsSubMenu(CliMenuSet itemSubMenuSet, string itemName)
     {
+        //შაბლონის სერვერზე მხოლოდ ველები და დასაშვები ინსტრუმენტების არჩევაა: შაბლონი არც კოპირდება სხვა პროექტში,
+        //არც ფაილი აქვს შესამოწმებელი და არც ინსტრუმენტები ეშვება
+        if (_recordKind == EProjectRecordKind.Template)
+        {
+            base.FillDetailsSubMenu(itemSubMenuSet, itemName);
+            itemSubMenuSet.AddMenuItem(new SelectServerAllowToolsCliMenuCommand(ParametersManager, _projectName,
+                itemName, EProjectRecordKind.Template));
+            return;
+        }
+
         //სერვერის დაკოპირება არჩეულ პროექტში (ჩანაწერის წაშლისა და რედაქტირების ბრძანებების შემდეგ)
         itemSubMenuSet.AddMenuItem(new CopyServerInfoCliMenuCommand(_logger, _httpClientFactory, ParametersManager,
             _projectName, itemName));

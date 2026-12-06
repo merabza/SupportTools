@@ -13,6 +13,8 @@ namespace SupportTools.Tests.ToolActions;
 [Collection(ConsoleCaptureCollection.Name)]
 public sealed class BuiltPackageReuseParametersTests : IDisposable
 {
+    private const string ProjectName = "App";
+    private const string ProjectFolder = @"D:\Work\App";
     private readonly StringWriter _consoleOutput = new(CultureInfo.InvariantCulture);
     private readonly TextWriter _originalConsoleOutput;
 
@@ -27,9 +29,6 @@ public sealed class BuiltPackageReuseParametersTests : IDisposable
         Console.SetOut(_originalConsoleOutput);
         _consoleOutput.Dispose();
     }
-
-    private const string ProjectName = "App";
-    private const string ProjectFolder = @"D:\Work\App";
 
     [Fact]
     public void Create_WhenCalled_TakesTheServersWithTheSameRuntimeAndSpaEnvMode()
@@ -134,8 +133,8 @@ public sealed class BuiltPackageReuseParametersTests : IDisposable
         parameters.Projects[ProjectName] = project;
 
         // Act
-        BuiltPackageReuseParameters result = BuiltPackageReuseParameters.Create(parameters, ProjectName, project,
-            new ServerInfoModel(), "linux-x64", LibGitData.Models.GitProjects.Create(null, parameters.GitProjects));
+        var result = BuiltPackageReuseParameters.Create(parameters, ProjectName, project, new ServerInfoModel(),
+            "linux-x64", LibGitData.Models.GitProjects.Create(null, parameters.GitProjects));
 
         // Assert
         Assert.Equal("the gits folder of the project is not known", result.GitFoldersError);
@@ -150,8 +149,8 @@ public sealed class BuiltPackageReuseParametersTests : IDisposable
         parameters.Projects[ProjectName] = project;
 
         // Act
-        BuiltPackageReuseParameters result = BuiltPackageReuseParameters.Create(parameters, ProjectName, project,
-            new ServerInfoModel(), "linux-x64", LibGitData.Models.GitProjects.Create(null, parameters.GitProjects));
+        var result = BuiltPackageReuseParameters.Create(parameters, ProjectName, project, new ServerInfoModel(),
+            "linux-x64", LibGitData.Models.GitProjects.Create(null, parameters.GitProjects));
 
         // Assert
         Assert.Equal("the project has no gits", result.GitFoldersError);

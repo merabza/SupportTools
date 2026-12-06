@@ -137,8 +137,9 @@ public sealed class HtmlDownloaderToolCommand : ToolCommand
     private async ValueTask<HtmlArchiveFileParameters?> CreateServerArchive(HtmlUpdaterParameters par,
         CancellationToken cancellationToken)
     {
-        IIProjectsManagerWithFileStorage? projectsManager = ProjectsManagersFactory.CreateProjectsManagerWithFileStorage(
-            _appName, _logger, _httpClientFactory, par.FileStorageForExchange, par.InstallerBaseParameters, true);
+        IIProjectsManagerWithFileStorage? projectsManager =
+            ProjectsManagersFactory.CreateProjectsManagerWithFileStorage(_appName, _logger, _httpClientFactory,
+                par.FileStorageForExchange, par.InstallerBaseParameters, true);
         if (projectsManager is null)
         {
             StShared.WriteErrorLine($"projects manager is not created for server {par.ServerName}", true, _logger);

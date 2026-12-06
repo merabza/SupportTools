@@ -140,7 +140,8 @@ public sealed class UpdaterToolCommandsTests : IDisposable
         // Assert
         Assert.False(result);
         Assert.Equal(2, _environment.WebAgent.Requests.Count);
-        Assert.Contains((LogLevel.Error,
+        Assert.Contains(
+            (LogLevel.Error,
                 $"project {UpdaterTestEnvironment.ProjectName}/{UpdaterTestEnvironment.EnvironmentName} version check failed"),
             _logger.Messages);
     }

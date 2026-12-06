@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using ParametersManagement.LibApiClientParameters;
 using ParametersManagement.LibFileParameters.Models;
+using SupportToolsData;
 using SupportToolsData.Models;
 using SupportToolsServerApiContracts;
 using SystemTools.SharedKernel;
@@ -467,5 +468,27 @@ public sealed class SupportToolsParametersTests : IDisposable
     private string ConsoleText()
     {
         return _consoleOutput.ToString();
+    }
+
+    [Fact]
+    public void GetProjectRecords_ReturnsTheProjectsOrTheTemplatesByKind()
+    {
+        // Act & Assert
+        Assert.Same(_sut.Projects, _sut.GetProjectRecords(EProjectRecordKind.Project));
+        Assert.Same(_sut.ProjectModelTemplates, _sut.GetProjectRecords(EProjectRecordKind.Template));
+    }
+
+    [Fact]
+    public void GetProjectRecord_FindsTheRecordOnlyInTheDictionaryOfItsKind()
+    {
+        // Arrange
+        var template = new ProjectModel();
+        _sut.ProjectModelTemplates["FakeTemplate"] = template;
+
+        // Act & Assert
+        Assert.Same(_project, _sut.GetProjectRecord(ProjectName, EProjectRecordKind.Project));
+        Assert.Same(template, _sut.GetProjectRecord("FakeTemplate", EProjectRecordKind.Template));
+        Assert.Null(_sut.GetProjectRecord(ProjectName, EProjectRecordKind.Template));
+        Assert.Null(_sut.GetProjectRecord("FakeTemplate", EProjectRecordKind.Project));
     }
 }

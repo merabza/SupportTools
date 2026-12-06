@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using LibSupportToolsServerWork.Registry.Adapters;
 using LibSupportToolsServerWork.Registry.Sync;
@@ -21,7 +22,8 @@ public sealed class RegistrySyncAdapterFactoryTests : IDisposable
         _context.Dispose();
     }
 
-    //every collection of C3 in the dependency order of the task, the stored files (C6) and Projects (C4) last
+    //every collection of C3 in the dependency order of the task, the stored files (C6) and Projects (C4), then the
+    //project templates, which reference nothing
     [Fact]
     public void CreateAdapters_WhenCalled_CreatesAnAdapterForEveryCollectionInDependencyOrder()
     {
@@ -36,7 +38,8 @@ public sealed class RegistrySyncAdapterFactoryTests : IDisposable
             RegistryCollections.DatabaseServerConnections, RegistryCollections.Servers,
             RegistryCollections.GitIgnorePatterns, RegistryCollections.Gits, RegistryCollections.EditorConfigPatterns,
             RegistryCollections.ProjectTemplates, RegistryCollections.GlobalSettings,
-            RegistryCollections.ProjectCreatorSettings, RegistryCollections.StoredFiles, RegistryCollections.Projects
+            RegistryCollections.ProjectCreatorSettings, RegistryCollections.StoredFiles, RegistryCollections.Projects,
+            RegistryCollections.ProjectModelTemplates
         ], result.OrderBy(x => x.Order).Select(x => x.CollectionName));
     }
 
@@ -130,7 +133,7 @@ public sealed class RegistrySyncAdapterFactoryTests : IDisposable
         List<IRegistrySyncAdapter> adapters = CreateAdapters();
         foreach (IRegistrySyncAdapter adapter in adapters.OrderBy(x => x.Order))
         {
-            await adapter.GetServerRecords(default);
+            await adapter.GetServerRecords(CancellationToken.None);
         }
 
         // Act

@@ -83,7 +83,7 @@ public sealed class RunTimeCruderTests
     public void GetStatusFor_WhenUsagesAreGiven_AddsTheUsageCountAfterTheDescription()
     {
         // Arrange
-        RunTimeCruder sut = new RunTimeCruder(_parametersManager.Object, _parameters.RunTimes, TwoPlacesOf);
+        var sut = new RunTimeCruder(_parametersManager.Object, _parameters.RunTimes, TwoPlacesOf);
 
         // Act & Assert
         Assert.Equal("Windows 64 bit, Usage count: 2", sut.GetStatusFor("win-x64"));
@@ -102,7 +102,7 @@ public sealed class RunTimeCruderTests
     public void GetItemMenu_WhenUsagesAreGiven_ListsThePlacesAsMenuLinks()
     {
         // Arrange
-        RunTimeCruder sut = new RunTimeCruder(_parametersManager.Object, _parameters.RunTimes, TwoPlacesOf);
+        var sut = new RunTimeCruder(_parametersManager.Object, _parameters.RunTimes, TwoPlacesOf);
 
         // Act
         List<CliMenuItem> menuItems = CliMenuTestAccess.GetMenuItems(sut.GetItemMenu("win-x64"));

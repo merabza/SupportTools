@@ -15,13 +15,10 @@ namespace SupportTools.Menu.SyncRegistry;
 internal static class RegistrySyncPreflight
 {
     //თითო ჯგუფზე ერთი სტრიქონი: "კოლექცია: გასაღები1 / გასაღები2"
-    public static List<string> FindKeysDifferingOnlyByCase(SupportToolsParameters parameters)
-    {
-        return FindKeysDifferingOnlyByCase(parameters, null);
-    }
 
     //collectionName: მხოლოდ ერთი კოლექციის შემოწმება (ერთი კოლექციის სინქრონიზაცია, D4); null — ყველა კოლექცია
-    public static List<string> FindKeysDifferingOnlyByCase(SupportToolsParameters parameters, string? collectionName)
+    public static List<string> FindKeysDifferingOnlyByCase(SupportToolsParameters parameters,
+        string? collectionName = null)
     {
         return
         [
@@ -54,7 +51,8 @@ internal static class RegistrySyncPreflight
             (RegistryCollections.Gits, parameters.Gits.Keys),
             (RegistryCollections.EditorConfigPatterns, parameters.EditorConfigPatterns),
             (RegistryCollections.ProjectTemplates, GetProjectTemplateNames(parameters)),
-            (RegistryCollections.Projects, parameters.Projects.Keys)
+            (RegistryCollections.Projects, parameters.Projects.Keys),
+            (RegistryCollections.ProjectModelTemplates, parameters.ProjectModelTemplates.Keys)
         ];
     }
 

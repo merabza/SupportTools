@@ -47,8 +47,9 @@ public sealed class HtmlUpdaterToolCommand : ToolCommand
         }
 
         //2. სერვერის მხარეს არქივის ჩამოტვირთვა და ფაილების განახლება
-        IIProjectsManagerWithFileStorage? projectsManager = ProjectsManagersFactory.CreateProjectsManagerWithFileStorage(
-            _appName, _logger, _httpClientFactory, par.FileStorageForExchange, par.InstallerBaseParameters, true);
+        IIProjectsManagerWithFileStorage? projectsManager =
+            ProjectsManagersFactory.CreateProjectsManagerWithFileStorage(_appName, _logger, _httpClientFactory,
+                par.FileStorageForExchange, par.InstallerBaseParameters, true);
         if (projectsManager is null)
         {
             StShared.WriteErrorLine($"projects manager is not created for server {par.ServerName}", true, _logger);

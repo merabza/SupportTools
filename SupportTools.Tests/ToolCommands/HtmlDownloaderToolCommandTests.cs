@@ -32,6 +32,7 @@ public sealed class HtmlDownloaderToolCommandTests : IDisposable
     private readonly ILogger _logger = new Mock<ILogger>().Object;
     private readonly TextWriter _originalConsoleOutput;
     private readonly string _publicHtmlFolder;
+
     private readonly string _serverPrefix = HtmlDownloader.GetDownloadArchivePrefix(UpdaterTestEnvironment.ServerName,
         UpdaterTestEnvironment.EnvironmentName, UpdaterTestEnvironment.ProjectName);
 
@@ -48,7 +49,8 @@ public sealed class HtmlDownloaderToolCommandTests : IDisposable
             ServerInfos = project.ServerInfos
         };
         _environment.ServerInfo.HtmlDeployFolder = DeployFolder;
-        _publicHtmlFolder = Path.Combine(_environment.ProjectFolder, "Repo", HtmlUpdaterParameters.PublicHtmlFolderName);
+        _publicHtmlFolder =
+            Path.Combine(_environment.ProjectFolder, "Repo", HtmlUpdaterParameters.PublicHtmlFolderName);
         Directory.CreateDirectory(Path.Combine(_publicHtmlFolder, "images"));
         File.WriteAllText(Path.Combine(_publicHtmlFolder, "index.html"), "local");
         File.WriteAllText(Path.Combine(_publicHtmlFolder, "images", "logo.png"), "png");
@@ -195,8 +197,7 @@ public sealed class HtmlDownloaderToolCommandTests : IDisposable
         string name = $"{_serverPrefix}20261204000000000.zip";
         _environment.WebAgent.Respond(DownloadHtmlPath, () =>
         {
-            string content = Directory.CreateDirectory(Path.Combine(_environment.ProjectFolder, "ServerHtml"))
-                .FullName;
+            string content = Directory.CreateDirectory(Path.Combine(_environment.ProjectFolder, "ServerHtml")).FullName;
             foreach ((string fileName, string fileContent) in files)
             {
                 File.WriteAllText(Path.Combine(content, fileName), fileContent);
@@ -216,8 +217,8 @@ public sealed class HtmlDownloaderToolCommandTests : IDisposable
 
     private async Task<HtmlDownloaderToolCommand> CreateSut()
     {
-        HtmlUpdaterParameters? parameters = await HtmlUpdaterParameters.Create(_environment.Parameters,
-            UpdaterTestEnvironment.ProjectName, _environment.ServerInfo, true);
+        var parameters = await HtmlUpdaterParameters.Create(_environment.Parameters, UpdaterTestEnvironment.ProjectName,
+            _environment.ServerInfo, true);
         Assert.NotNull(parameters);
         return new HtmlDownloaderToolCommand("Test", _logger, _environment.CreateHttpClientFactory(), parameters,
             new Mock<IParametersManager>().Object);

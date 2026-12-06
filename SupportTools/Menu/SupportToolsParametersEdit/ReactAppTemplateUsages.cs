@@ -24,8 +24,8 @@ public static class ReactAppTemplateUsages
         //შაბლონები Project Creator-ის მენიუში სახელის რიგითაა
         return
         [
-            .. templates.Where(x => x.Value.ReactTemplateName == reactAppTemplateName).OrderBy(x => x.Key)
-                .Select(x => CreateUsage($"{ProjectCreatorSubMenuCliMenuCommand.MenuName}/{x.Key}", x.Value))
+            .. templates.Where(x => x.Value.ReactTemplateName == reactAppTemplateName).OrderBy(x => x.Key).Select(x =>
+                CreateUsage($"{ProjectCreatorSubMenuCliMenuCommand.MenuName}/{x.Key}", x.Value))
         ];
     }
 
