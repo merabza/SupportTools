@@ -40,21 +40,28 @@ public sealed class SyncMultipleProjectsGitsToolActionV3 : ToolAction
 
     private const string ActionName = "Sync Multiple Projects Gits V3";
 
+    //Sync All Projects All Gits V3 ამ branch-ზე არმდგარ ფოლდერებს სინქრონიზაციამდე აჩვენებს (მომხმარებლის არჩევანი)
+    private const string MasterBranchName = "master";
+
     private readonly IHttpClientFactory? _httpClientFactory;
     private readonly Func<string, bool, bool> _inputBool;
     private readonly Func<string, string?, string> _inputText;
     private readonly ILogger? _logger;
     private readonly SupportToolsParameters _parameters;
     private readonly IProgressConsole? _progressConsole;
+    private readonly string? _requiredBranchName;
     private readonly SyncMultipleProjectsGitsParametersV2 _syncParameters;
     private readonly string? _useMessage;
 
-    //httpClientFactory=null: SupportToolsServer არ გამოიყენება. progressConsole=null: დაფის გარეშე, მხოლოდ სტრიქონები
+    //httpClientFactory=null: SupportToolsServer არ გამოიყენება. progressConsole=null: დაფის გარეშე, მხოლოდ სტრიქონები.
+    //requiredBranchName: სხვა branch-ზე (ან detached HEAD-ით) მდგარი ფოლდერები სინქრონიზაციამდე ჩანს და პროცესი მხოლოდ
+    //თანხმობით გრძელდება; null: არ მოწმდება
     // ReSharper disable once ConvertToPrimaryConstructor
     internal SyncMultipleProjectsGitsToolActionV3(ILogger? logger, IHttpClientFactory? httpClientFactory,
         SupportToolsParameters parameters, SyncMultipleProjectsGitsParametersV2 syncParameters, string? useMessage,
         Func<string, string?, string> inputText, Func<string, bool, bool> inputBool,
-        IProgressConsole? progressConsole) : base(logger, ActionName, null, null, true)
+        IProgressConsole? progressConsole, string? requiredBranchName = null) : base(logger,
+        ActionName, null, null, true)
     {
         _logger = logger;
         _httpClientFactory = httpClientFactory;
@@ -64,11 +71,12 @@ public sealed class SyncMultipleProjectsGitsToolActionV3 : ToolAction
         _inputText = inputText;
         _inputBool = inputBool;
         _progressConsole = progressConsole;
+        _requiredBranchName = requiredBranchName;
     }
 
     public static SyncMultipleProjectsGitsToolActionV3 Create(ILogger? logger, IHttpClientFactory httpClientFactory,
         IParametersManager parametersManager, string? projectGroupName, string? projectName, bool includeRemoteProjects,
-        string? useMessage = null)
+        string? useMessage = null, bool askWhenNotOnMaster = false)
     {
         var parameters = (SupportToolsParameters)parametersManager.Parameters;
         var syncParameters = SyncMultipleProjectsGitsParametersV2.Create(parameters, projectGroupName, projectName,
@@ -78,7 +86,8 @@ public sealed class SyncMultipleProjectsGitsToolActionV3 : ToolAction
         IProgressConsole? progressConsole = Console.IsOutputRedirected ? null : new SystemProgressConsole();
         return new SyncMultipleProjectsGitsToolActionV3(loggerOrNull, httpClientFactory, parameters, syncParameters,
             useMessage, (fieldName, defaultValue) => Inputer.InputTextRequired(fieldName, defaultValue),
-            (fieldName, defaultValue) => Inputer.InputBool(fieldName, defaultValue), progressConsole);
+            (fieldName, defaultValue) => Inputer.InputBool(fieldName, defaultValue), progressConsole,
+            askWhenNotOnMaster ? MasterBranchName : null);
     }
 
     protected override async ValueTask<bool> RunAction(CancellationToken cancellationToken = default)
@@ -102,6 +111,12 @@ public sealed class SyncMultipleProjectsGitsToolActionV3 : ToolAction
 
         List<GitFolderInspection> inspections = InspectFolders(commands, folders, cancellationToken);
         Dictionary<string, GitHead> heads = await ReadHeads(headsTask, gitNames);
+        if (!ConfirmFoldersOffRequiredBranch(inspections))
+        {
+            WriteLine("Sync stopped: nothing was committed, pulled or pushed");
+            return false;
+        }
+
         Dictionary<string, string> commitMessages = AskCommitMessages(inspections);
         List<GitFolderSyncOutcome> outcomes =
             await SyncGits(commands, apiClient, inspections, heads, commitMessages, cancellationToken);
@@ -293,6 +308,40 @@ public sealed class SyncMultipleProjectsGitsToolActionV3 : ToolAction
         }
 
         return heads;
+    }
+
+    //საჭირო branch-ზე არმდგარი ფოლდერები (სხვა branch ან detached HEAD) ჩამოითვლება და სინქრონიზაცია მხოლოდ
+    //თანხმობით გრძელდება. დასაკლონი და შეცდომიანი ფოლდერები არ ითვლება: მათი branch უცნობია
+    private bool ConfirmFoldersOffRequiredBranch(List<GitFolderInspection> inspections)
+    {
+        if (_requiredBranchName is null)
+        {
+            return true;
+        }
+
+        List<(GitSyncFolder Folder, string? BranchName)> offBranchFolders =
+        [
+            .. inspections
+                .Where(x => x.Status is not null &&
+                            !string.Equals(x.Status.BranchName, _requiredBranchName, StringComparison.Ordinal))
+                .Select(x => (x.Folder, x.Status!.BranchName))
+        ];
+        if (offBranchFolders.Count == 0)
+        {
+            return true;
+        }
+
+        StShared.WriteWarningLine(string.Create(CultureInfo.InvariantCulture,
+            $"{offBranchFolders.Count} folders are not on the {_requiredBranchName} branch:"), true, _logger);
+        foreach ((GitSyncFolder folder, string? branchName) in offBranchFolders)
+        {
+            StShared.WriteWarningLine(
+                $"{folder.GitName}  {folder.FolderPath}: {(branchName is null ? "detached HEAD" : $"branch {branchName}")}",
+                true, _logger);
+        }
+
+        return _inputBool($"Some repositories are not on the {_requiredBranchName} branch. Continue syncing anyway?",
+            false);
     }
 
     //V2-ის წესით: მესიჯი ერთხელ იკითხება, თუ მომხმარებელი მას შემდეგი ცვლილებებისთვისაც დატოვებს; სხვა შემთხვევაში

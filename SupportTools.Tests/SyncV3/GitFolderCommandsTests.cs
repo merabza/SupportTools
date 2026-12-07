@@ -135,7 +135,7 @@ public sealed class GitFolderCommandsTests : IDisposable
         Result<GitFolderStatus> result = _sut.ReadStatus(_clone);
 
         // Assert
-        Assert.Equal(new GitFolderStatus(Head(_clone), "main", false, false), result.Value);
+        Assert.Equal(new GitFolderStatus(Head(_clone), "main", false, false) { BranchName = "main" }, result.Value);
     }
 
     [Fact]

@@ -108,6 +108,32 @@ public sealed class SyncAllProjectsAllGitsCliMenuCommandV3Tests : IDisposable
         Assert.Contains("Synced 1 gits, 2 folders", _consoleOutput.ToString(), StringComparison.Ordinal);
     }
 
+    //the command names the repositories that are not on master and asks on the console before the sync (in the test
+    //host Console.ReadKey fails after the question, so the sync does not go on)
+    [Fact]
+    public async Task RunBody_WhenARepositoryIsNotOnMaster_AsksBeforeTheSync()
+    {
+        // Arrange
+        _parameters.Projects.Remove("Remote1");
+        string remote = GitTestRepositories.CreateRemote(_tempFolder, "RepoA",
+            new Dictionary<string, string> { ["Readme.txt"] = "RepoA", [".gitignore"] = "bin/" });
+        _parameters.Gits["RepoA"].GitProjectAddress = remote;
+        string folder = Path.Combine(_tempFolder, "Projects", "Local1", "RepoA");
+        GitTestRepositories.RunGit("clone", remote, folder);
+
+        // Act
+        bool result = await CliMenuTestAccess.InvokeRunBody(CreateSut());
+
+        // Assert
+        Assert.False(result);
+        string output = _consoleOutput.ToString();
+        Assert.Contains("1 folders are not on the master branch:", output, StringComparison.Ordinal);
+        Assert.Contains($"RepoA  {folder}: branch main", output, StringComparison.Ordinal);
+        Assert.Contains("Some repositories are not on the master branch. Continue syncing anyway?", output,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("Synced ", output, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void CreateMenuCommand_WhenCalled_CreatesTheV3Command()
     {

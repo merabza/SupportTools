@@ -15,7 +15,7 @@ public sealed class GitFolderStatusTests
             $"# branch.oid {Commit}\n# branch.head main\n# branch.upstream origin/main\n# branch.ab +0 -0\n");
 
         // Assert
-        Assert.Equal(new GitFolderStatus(Commit, "main", false, false), status);
+        Assert.Equal(new GitFolderStatus(Commit, "main", false, false) { BranchName = "main" }, status);
     }
 
     //git on Windows ends the lines with \r\n
@@ -28,7 +28,7 @@ public sealed class GitFolderStatusTests
             "1 .M N... 100644 100644 100644 abc abc Readme.txt\r\n? New file.txt\r\n");
 
         // Assert
-        Assert.Equal(new GitFolderStatus(Commit, "main", true, true), status);
+        Assert.Equal(new GitFolderStatus(Commit, "main", true, true) { BranchName = "main" }, status);
     }
 
     //a branch name may hold slashes; only the name of the remote is cut off
@@ -76,8 +76,11 @@ public sealed class GitFolderStatusTests
         var status = GitFolderStatus.Parse($"# branch.oid {Commit}\r\n# branch.head download-temp-block\r\n");
 
         // Assert
-        Assert.Equal(new GitFolderStatus(Commit, null, true, false) { BranchWithoutUpstream = "download-temp-block" },
-            status);
+        Assert.Equal(
+            new GitFolderStatus(Commit, null, true, false)
+            {
+                BranchWithoutUpstream = "download-temp-block", BranchName = "download-temp-block"
+            }, status);
     }
 
     //git prints the untracked file "branch.head x" as "? branch.head x": a file line is never read as a header, so the
@@ -89,7 +92,9 @@ public sealed class GitFolderStatusTests
         var status = GitFolderStatus.Parse($"# branch.oid {Commit}\n# branch.head feature\n? branch.head x\n");
 
         // Assert
-        Assert.Equal(new GitFolderStatus(Commit, null, true, true) { BranchWithoutUpstream = "feature" }, status);
+        Assert.Equal(
+            new GitFolderStatus(Commit, null, true, true) { BranchWithoutUpstream = "feature", BranchName = "feature" },
+            status);
     }
 
     //a detached HEAD has no branch to publish
@@ -112,7 +117,7 @@ public sealed class GitFolderStatusTests
             GitFolderStatus.Parse("# branch.oid (initial)\n# branch.head main\n# branch.upstream origin/main\n");
 
         // Assert
-        Assert.Equal(new GitFolderStatus(null, "main", true, false), status);
+        Assert.Equal(new GitFolderStatus(null, "main", true, false) { BranchName = "main" }, status);
     }
 
     //a merge that stopped on a conflict: the "u" lines are the unmerged files; the path is the last field and may hold
@@ -131,6 +136,19 @@ public sealed class GitFolderStatusTests
         // Assert
         Assert.True(status.HasChanges);
         Assert.Equal(["Directory.Packages.props", "New Folder/a b.txt", "ფ.txt"], status.UnmergedFiles);
+    }
+
+    //an ordinary change line whose path has spaces splits into as many fields as an unmerged line: only "u" lines count
+    [Fact]
+    public void Parse_WhenAChangedPathHasSpaces_DoesNotListItAsUnmerged()
+    {
+        // Act
+        var status = GitFolderStatus.Parse(
+            $"# branch.oid {Commit}\n# branch.head main\n1 .M N... 100644 100644 100644 abc abc New Folder/a b c.txt\n");
+
+        // Assert
+        Assert.True(status.HasChanges);
+        Assert.Empty(status.UnmergedFiles);
     }
 
     [Fact]

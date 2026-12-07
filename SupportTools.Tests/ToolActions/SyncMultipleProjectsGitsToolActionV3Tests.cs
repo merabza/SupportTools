@@ -141,6 +141,26 @@ public sealed class SyncMultipleProjectsGitsToolActionV3Tests : IDisposable
             _consoleOutput.ToString(), StringComparison.Ordinal);
     }
 
+    //the server returned the git, but without a head and without a reason
+    [Fact]
+    public async Task Run_WhenTheServerReturnsAGitWithoutHeadAndReason_SaysItHasNoHead()
+    {
+        // Arrange
+        UseServer();
+        _server.Respond(HeadsRequest, HttpStatusCode.OK,
+            JsonSerializer.Serialize(new List<StsGitRemoteHeadDataModel>
+            {
+                new() { GitName = "RepoA", BranchName = null, CommitId = "abc" }
+            }));
+
+        // Act
+        await Create(null, "Local1", true).Run();
+
+        // Assert
+        Assert.Contains("Checked with fetch: RepoA (no head on SupportToolsServer)", _consoleOutput.ToString(),
+            StringComparison.Ordinal);
+    }
+
     //the server's reason is shown next to the name of the git
     [Fact]
     public async Task Run_WhenTheServerCannotReadTheHeadOfAGit_ShowsItsReason()
@@ -770,6 +790,86 @@ public sealed class SyncMultipleProjectsGitsToolActionV3Tests : IDisposable
             _consoleOutput.ToString(), StringComparison.Ordinal);
     }
 
+    //Sync All Projects All Gits V3: a folder that is not on the required branch is named before the sync, and without
+    //consent nothing is committed, pulled, pushed or cloned (the folder to clone has no branch yet and is not named)
+    [Fact]
+    public async Task Run_WhenAFolderIsNotOnTheRequiredBranchAndTheUserRefuses_StopsBeforeTheSync()
+    {
+        // Arrange
+        string folder = CloneInto("Local1", "RepoA");
+        await File.WriteAllTextAsync(Path.Combine(folder, "A.txt"), "a");
+        string remoteHead = Head(_remotes["RepoA"]);
+        _boolAnswers.Enqueue(false);
+
+        // Act
+        bool result = await Create(null, null, false, requiredBranchName: "master").Run();
+
+        // Assert
+        Assert.False(result);
+        Assert.Equal([("Some repositories are not on the master branch. Continue syncing anyway?", false)],
+            _boolQuestions);
+        Assert.Empty(_textQuestions);
+        Assert.Equal(remoteHead, Head(_remotes["RepoA"]));
+        Assert.False(Directory.Exists(GitFolder("Local2", "RepoC")));
+        string output = _consoleOutput.ToString();
+        Assert.Contains("1 folders are not on the master branch:", output, StringComparison.Ordinal);
+        Assert.Contains($"RepoA  {folder}: branch main", output, StringComparison.Ordinal);
+        Assert.Contains("Sync stopped: nothing was committed, pulled or pushed", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("Synced ", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Run_WhenAFolderIsNotOnTheRequiredBranchAndTheUserAgrees_Syncs()
+    {
+        // Arrange
+        string folder = CloneInto("Local1", "RepoA");
+        await File.WriteAllTextAsync(Path.Combine(folder, "A.txt"), "a");
+        _boolAnswers.Enqueue(true);
+        _textAnswers.Enqueue("Change A");
+
+        // Act
+        bool result = await Create(null, null, false, requiredBranchName: "master").Run();
+
+        // Assert
+        Assert.True(result);
+        Assert.Single(_boolQuestions);
+        Assert.Equal(Head(folder), Head(_remotes["RepoA"]));
+        Assert.True(Directory.Exists(Path.Combine(GitFolder("Local2", "RepoC"), ".git")));
+        Assert.Contains($"RepoA  {folder}: committed, pushed", _consoleOutput.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Run_WhenEveryFolderIsOnTheRequiredBranch_DoesNotAsk()
+    {
+        // Arrange
+        CloneInto("Local1", "RepoA");
+        CloneInto("Local2", "RepoC");
+
+        // Act
+        bool result = await Create(null, null, false, requiredBranchName: "main").Run();
+
+        // Assert
+        Assert.True(result);
+        Assert.Empty(_boolQuestions);
+        Assert.DoesNotContain("are not on the main branch", _consoleOutput.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Run_WhenTheHeadOfAFolderIsDetached_NamesItAsNotOnTheRequiredBranch()
+    {
+        // Arrange
+        string folder = CloneInto("Local1", "RepoA");
+        GitTestRepositories.RunGit("-C", folder, "checkout", "--detach");
+        _boolAnswers.Enqueue(false);
+
+        // Act
+        bool result = await Create(null, "Local1", false, requiredBranchName: "main").Run();
+
+        // Assert
+        Assert.False(result);
+        Assert.Contains($"RepoA  {folder}: detached HEAD", _consoleOutput.ToString(), StringComparison.Ordinal);
+    }
+
     private void UseWorkFolder()
     {
         _parameters.WorkFolder = Path.Combine(_tempFolder, "Work");
@@ -817,7 +917,7 @@ public sealed class SyncMultipleProjectsGitsToolActionV3Tests : IDisposable
 
     private SyncMultipleProjectsGitsToolActionV3 Create(string? projectGroupName, string? projectName,
         bool includeRemoteProjects, string? useMessage = null, ILogger? logger = null,
-        IProgressConsole? progressConsole = null)
+        IProgressConsole? progressConsole = null, string? requiredBranchName = null)
     {
         var syncParameters = SyncMultipleProjectsGitsParametersV2.Create(_parameters, projectGroupName, projectName,
             includeRemoteProjects);
@@ -830,7 +930,7 @@ public sealed class SyncMultipleProjectsGitsToolActionV3Tests : IDisposable
             {
                 _boolQuestions.Add((question, defaultValue));
                 return _boolAnswers.Dequeue();
-            }, progressConsole);
+            }, progressConsole, requiredBranchName);
     }
 
     private void UseServer()

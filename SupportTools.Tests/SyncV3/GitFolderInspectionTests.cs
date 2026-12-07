@@ -46,7 +46,7 @@ public sealed class GitFolderInspectionTests : IDisposable
 
         // Assert
         Assert.Equal(EGitFolderInspectionKind.Ready, inspection.Kind);
-        Assert.Equal(new GitFolderStatus(head, "main", false, false), inspection.Status);
+        Assert.Equal(new GitFolderStatus(head, "main", false, false) { BranchName = "main" }, inspection.Status);
     }
 
     //a file that .gitignore excludes, but which was committed (with add -f): the check removes it from the index,

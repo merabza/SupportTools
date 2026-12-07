@@ -43,8 +43,10 @@ public sealed class SyncAllProjectsAllGitsCliMenuCommandV3 : CliMenuCommand
         var parameters = (SupportToolsParameters)_parametersManager.Parameters;
         bool includeRemoteProjects = RemoteOnlyProjects.AskInclude(parameters.Projects, _inputBool);
 
+        //master-ზე არმდგარი რეპოზიტორიები სინქრონიზაციამდე ჩანს და პროცესი მხოლოდ თანხმობით გრძელდება (მომხმარებლის არჩევანი)
         var syncMultipleProjectsGitsToolAction = SyncMultipleProjectsGitsToolActionV3.Create(_logger,
-            _httpClientFactory, _parametersManager, null, null, includeRemoteProjects);
+            _httpClientFactory, _parametersManager, null, null, includeRemoteProjects,
+            askWhenNotOnMaster: true);
         return await syncMultipleProjectsGitsToolAction.Run(cancellationToken);
     }
 }
