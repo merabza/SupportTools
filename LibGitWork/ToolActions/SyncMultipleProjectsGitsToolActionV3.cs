@@ -46,6 +46,7 @@ public sealed class SyncMultipleProjectsGitsToolActionV3 : ToolAction
     private readonly IHttpClientFactory? _httpClientFactory;
     private readonly Func<string, bool, bool> _inputBool;
     private readonly Func<string, string?, string> _inputText;
+    private readonly GitRemoteHeads? _learnedHeads;
     private readonly ILogger? _logger;
     private readonly SupportToolsParameters _parameters;
     private readonly IProgressConsole? _progressConsole;
@@ -55,13 +56,14 @@ public sealed class SyncMultipleProjectsGitsToolActionV3 : ToolAction
 
     //httpClientFactory=null: SupportToolsServer არ გამოიყენება. progressConsole=null: დაფის გარეშე, მხოლოდ სტრიქონები.
     //requiredBranchName: სხვა branch-ზე (ან detached HEAD-ით) მდგარი ფოლდერები სინქრონიზაციამდე ჩანს და პროცესი მხოლოდ
-    //თანხმობით გრძელდება; null: არ მოწმდება
+    //თანხმობით გრძელდება; null: არ მოწმდება. learnedHeads: აქ ჩაიწერება ყოველი git-ის remote-ის ვერსია, რომლითაც
+    //სინქრონიზაცია დასრულდა (Distribute all packages-ის კლონები მას ედრება); null: არსად იწერება
     // ReSharper disable once ConvertToPrimaryConstructor
     internal SyncMultipleProjectsGitsToolActionV3(ILogger? logger, IHttpClientFactory? httpClientFactory,
         SupportToolsParameters parameters, SyncMultipleProjectsGitsParametersV2 syncParameters, string? useMessage,
         Func<string, string?, string> inputText, Func<string, bool, bool> inputBool,
-        IProgressConsole? progressConsole, string? requiredBranchName = null) : base(logger,
-        ActionName, null, null, true)
+        IProgressConsole? progressConsole, string? requiredBranchName = null,
+        GitRemoteHeads? learnedHeads = null) : base(logger, ActionName, null, null, true)
     {
         _logger = logger;
         _httpClientFactory = httpClientFactory;
@@ -72,11 +74,12 @@ public sealed class SyncMultipleProjectsGitsToolActionV3 : ToolAction
         _inputBool = inputBool;
         _progressConsole = progressConsole;
         _requiredBranchName = requiredBranchName;
+        _learnedHeads = learnedHeads;
     }
 
     public static SyncMultipleProjectsGitsToolActionV3 Create(ILogger? logger, IHttpClientFactory httpClientFactory,
         IParametersManager parametersManager, string? projectGroupName, string? projectName, bool includeRemoteProjects,
-        string? useMessage = null, bool askWhenNotOnMaster = false)
+        string? useMessage = null, bool askWhenNotOnMaster = false, GitRemoteHeads? learnedHeads = null)
     {
         var parameters = (SupportToolsParameters)parametersManager.Parameters;
         var syncParameters = SyncMultipleProjectsGitsParametersV2.Create(parameters, projectGroupName, projectName,
@@ -87,7 +90,7 @@ public sealed class SyncMultipleProjectsGitsToolActionV3 : ToolAction
         return new SyncMultipleProjectsGitsToolActionV3(loggerOrNull, httpClientFactory, parameters, syncParameters,
             useMessage, (fieldName, defaultValue) => Inputer.InputTextRequired(fieldName, defaultValue),
             (fieldName, defaultValue) => Inputer.InputBool(fieldName, defaultValue), progressConsole,
-            askWhenNotOnMaster ? MasterBranchName : null);
+            askWhenNotOnMaster ? MasterBranchName : null, learnedHeads);
     }
 
     protected override async ValueTask<bool> RunAction(CancellationToken cancellationToken = default)
@@ -390,6 +393,11 @@ public sealed class SyncMultipleProjectsGitsToolActionV3 : ToolAction
                         commitMessages, (folder, step) => line.SetText($"{git.Key}  {step}  {folder.FolderPath}"));
                     syncer.Run();
                     outcomes[i] = syncer.Outcomes;
+                    if (syncer.KnownHead is not null)
+                    {
+                        _learnedHeads?.Remember(git.Key, syncer.KnownHead);
+                    }
+
                     ReportGit(board, git.Key, syncer.Outcomes);
                     if (syncer.Pushed && apiClient is not null)
                     {

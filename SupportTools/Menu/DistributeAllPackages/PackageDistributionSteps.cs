@@ -2,6 +2,7 @@
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using LibGitWork.SyncV3;
 using LibGitWork.ToolActions;
 using Microsoft.Extensions.Logging;
 using ParametersManagement.LibParameters;
@@ -22,6 +23,11 @@ internal sealed class PackageDistributionSteps : IPackageDistributionSteps
     private readonly SupportToolsMenuParameters _menuParameters;
     private readonly IParametersManager _parametersManager;
 
+    //გაშვების V3 სინქრონიზაციები აქ ტოვებენ git-ების remote-ის ვერსიებს, რომლებითაც დასრულდნენ, პაკეტების კლონები კი მათ
+    //ედრება: ამ გაშვებაში დაფუშული პაკეტის კლონი ახლდება, დანარჩენი git სერვერს არ მიმართავს, SupportToolsServer-ის
+    //შეტყობინების გარეშეც
+    private readonly GitRemoteHeads _remoteHeads = new();
+
     // ReSharper disable once ConvertToPrimaryConstructor
     public PackageDistributionSteps(ILogger logger, string appName, IHttpClientFactory httpClientFactory,
         IParametersManager parametersManager, SupportToolsMenuParameters menuParameters)
@@ -38,7 +44,7 @@ internal sealed class PackageDistributionSteps : IPackageDistributionSteps
         CancellationToken cancellationToken)
     {
         var syncProjectGitsToolAction = SyncMultipleProjectsGitsToolActionV3.Create(_logger, _httpClientFactory,
-            _parametersManager, null, projectName, true, commitMessage);
+            _parametersManager, null, projectName, true, commitMessage, learnedHeads: _remoteHeads);
         return await syncProjectGitsToolAction.Run(cancellationToken);
     }
 
@@ -73,7 +79,7 @@ internal sealed class PackageDistributionSteps : IPackageDistributionSteps
     public Task<bool> DistributePackagesToProject(string projectName, IReadOnlyList<string> packageProjectNames,
         CancellationToken cancellationToken)
     {
-        var packageDistributor = new PackageDistributor(_logger, _httpClientFactory, _parametersManager);
+        var packageDistributor = new PackageDistributor(_logger, _httpClientFactory, _parametersManager, _remoteHeads);
         return packageDistributor.DistributePackagesToProject(projectName, packageProjectNames, cancellationToken);
     }
 }

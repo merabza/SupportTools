@@ -715,6 +715,52 @@ public sealed class GitRepositorySyncerTests : IDisposable
         Assert.Empty(_steps);
     }
 
+    //Distribute all packages keeps the head a sync ended with: the server's head of a folder left without fetching
+    [Fact]
+    public void KnownHead_WhenTheFolderIsAtTheKnownHead_IsTheKnownHead()
+    {
+        // Arrange
+        string folder = Clone("A");
+        var knownHead = new GitHead("main", Head(folder));
+        PushNewCommit("b.txt");
+
+        // Act
+        GitRepositorySyncer sut = Run(knownHead, folder);
+
+        // Assert
+        Assert.Equal(knownHead, sut.KnownHead);
+    }
+
+    //the commit pushed by the sync replaces the head it started with
+    [Fact]
+    public void KnownHead_WhenTheSyncPushed_IsThePushedCommit()
+    {
+        // Arrange
+        string folder = Clone("A");
+        var startHead = new GitHead("main", Head(folder));
+        File.WriteAllText(Path.Combine(folder, "a.txt"), "a");
+
+        // Act
+        GitRepositorySyncer sut = Run(startHead, folder);
+
+        // Assert
+        Assert.Equal(new GitHead("main", GitTestRepositories.RunGit("-C", _remote, "rev-parse", "main")),
+            sut.KnownHead);
+        Assert.NotEqual(startHead, sut.KnownHead);
+    }
+
+    //a clone gives no head and without SupportToolsServer there is none to start with
+    [Fact]
+    public void KnownHead_WhenTheOnlyFolderWasClonedWithoutAKnownHead_IsNull()
+    {
+        // Act
+        GitRepositorySyncer sut = Run(null, Path.Combine(_tempFolder, "A"));
+
+        // Assert
+        Assert.True(Assert.Single(sut.Outcomes).Cloned);
+        Assert.Null(sut.KnownHead);
+    }
+
     private GitRepositorySyncer Run(GitHead? knownHead, params string[] folders)
     {
         List<GitFolderInspection> inspections =

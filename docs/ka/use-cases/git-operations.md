@@ -153,6 +153,16 @@ branch-ზე), git ჰოსტინგს საერთოდ არ მი
 * ყველა კითხვა (commit-ის მესიჯი) პარალელურ ნაწილამდე ისმება.
 * push-ის შემდეგ SupportTools SupportToolsServer-ს ატყობინებს, რომელიც იმ
 remote-ს თავიდან ამოწმებს და თავის კლონს აახლებს.
+* `Distribute all packages` (მისი ჯგუფისა და პროექტის ვარიანტებიც) და
+`Package distribution` პროექტების გვერდით მდებარე პაკეტების რეპოების
+კლონებს ასევე აახლებს, ყოველი კლონის `git pull --ff-only`-ის ნაცვლად:
+remote-ის ცნობილ commit-ზე მდგარი სუფთა კლონი git ჰოსტინგს არ მიმართავს,
+დანარჩენებს fetch და fast-forward უკეთდება, ერთი პროექტის კლონებს
+ერთდროულად 8. ცნობილი commit-ი ისაა, რომლითაც ამავე გაშვებაში იმ პაკეტის
+სინქი დასრულდა (ამიტომ გაშვებაში ადრე დაფუშული პაკეტი მაშინვე ცნობილია);
+იმ რეპოს commit-ს, რომელიც გაშვებას ჯერ არ დაუსინქავს, SupportToolsServer-ისგან
+ერთხელ ითხოვს. ბოლოს ყოველი პროექტი წერს
+`Checked N package repository copies of <project>: K without a request to the git server, ... fetched, ... pulled, ... with local changes, ... failed`.
 
 **ნაბიჯები**
 

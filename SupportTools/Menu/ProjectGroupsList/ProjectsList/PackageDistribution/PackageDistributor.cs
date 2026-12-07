@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -12,13 +13,13 @@ using LibGitData.Models;
 using LibGitWork;
 using LibGitWork.Helpers;
 using LibGitWork.Models;
+using LibGitWork.SyncV3;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json.Linq;
 using ParametersManagement.LibParameters;
 using SupportTools.Menu.ProjectGroupsList.ProjectsList.BuildPackage;
 using SupportToolsData;
 using SupportToolsData.Models;
-using SystemTools.SharedKernel;
 using SystemTools.SystemToolsShared;
 using ToolsManagement.ApiClientsManagement;
 
@@ -36,24 +37,31 @@ public sealed class PackageDistributor
     private readonly IParametersManager _parametersManager;
     private readonly ProjectReferenceReplacer _referenceReplacer;
 
+    //პაკეტების git-ების remote-ის ცნობილი ვერსიები, რომლებსაც მათი კლონები ედრება
+    private readonly GitRemoteHeads _remoteHeads;
+
     //flat container-ის საბაზისო მისამართი, რომელიც ერთხელ იკითხება სერვერის service index-იდან
     private string? _packageBaseAddress;
 
+    //remoteHeads: Distribute all packages-ის გაშვებისა, რომელშიც მისი V3 სინქრონიზაციები ტოვებენ ვერსიებს; null:
+    //ახალი, ცარიელი (ვერსიებს SupportToolsServer-ისგან ითხოვს)
     public PackageDistributor(ILogger logger, IHttpClientFactory httpClientFactory,
-        IParametersManager parametersManager) : this(logger, httpClientFactory, parametersManager,
-        new DotnetPackageReferenceCommands(new DotnetProcessor(logger, true)))
+        IParametersManager parametersManager, GitRemoteHeads? remoteHeads = null) : this(logger, httpClientFactory,
+        parametersManager, new DotnetPackageReferenceCommands(new DotnetProcessor(logger, true)), remoteHeads)
     {
     }
 
     //csproj ფაილების ცვლილებების ბრძანებები პარამეტრადაა გამოტანილი, რომ ტესტებმა dotnet არ გაუშვან
     // ReSharper disable once ConvertToPrimaryConstructor
     internal PackageDistributor(ILogger logger, IHttpClientFactory httpClientFactory,
-        IParametersManager parametersManager, IPackageReferenceCommands referenceCommands)
+        IParametersManager parametersManager, IPackageReferenceCommands referenceCommands,
+        GitRemoteHeads? remoteHeads = null)
     {
         _logger = logger;
         _httpClientFactory = httpClientFactory;
         _parametersManager = parametersManager;
         _referenceReplacer = new ProjectReferenceReplacer(referenceCommands, logger);
+        _remoteHeads = remoteHeads ?? new GitRemoteHeads();
     }
 
     //ერთი პაკეტის გავრცელება ყველა მომხმარებელ პროექტში
@@ -232,6 +240,7 @@ public sealed class PackageDistributor
         //პაკეტის კლონი ახლდება: ერთის განახლების შემდეგ restore-მა მეორე, ჯერ ძველი კლონი რომ ნახოს, ისიც ასეთ
         //კონფლიქტს იწვევს
         List<(string PackageProjectName, string PackageRepoPath)> packageRepos = [];
+        List<GitCopy> copies = [];
         foreach (string packageProjectName in packageProjectNames)
         {
             if (!gitRepos.Gits.TryGetValue(packageProjectName, out GitData? packageGitData))
@@ -244,12 +253,18 @@ public sealed class PackageDistributor
 
             string packageRepoPath = Path.GetFullPath(Path.Combine(consumerProject.ProjectFolderName,
                 packageGitData.GitProjectFolderName));
-            if (!PullPackageRepoCopy(consumerProjectName, packageRepoPath))
-            {
-                return false;
-            }
-
             packageRepos.Add((packageProjectName, packageRepoPath));
+
+            //კლონის გარეშე გასაახლებელი არაფერია
+            if (Directory.Exists(packageRepoPath))
+            {
+                copies.Add(new GitCopy(packageProjectName, packageRepoPath));
+            }
+        }
+
+        if (!await UpdatePackageRepoCopies(parameters, consumerProjectName, copies, cancellationToken))
+        {
+            return false;
         }
 
         bool hadErrors = false;
@@ -329,43 +344,47 @@ public sealed class PackageDistributor
         return !hadErrors;
     }
 
-    //მომხმარებელი პროექტის გვერდით მდებარე პაკეტის რეპოზიტორიის კლონის განახლება git pull --ff-only-ით. ლოკალური
-    //ცვლილებების მქონე კლონს pull არ ეხება (ცვლილებები მომხმარებლისაა), pull-ის ჩავარდნისას კი პროექტი გამოიტოვება
-    private bool PullPackageRepoCopy(string consumerProjectName, string packageRepoPath)
+    //მომხმარებელი პროექტის გვერდით მდებარე პაკეტების რეპოზიტორიების კლონების განახლება V3-ის წესით (GitCopiesUpdater):
+    //remote-ის ცნობილ ვერსიაზე მდგარი კლონი git სერვერს არ მიმართავს, დანარჩენები fetch-ით და merge --ff-only-ით ეწევიან
+    //remote-ს, ერთდროულად რამდენიმე. ლოკალური ცვლილებების მქონე კლონს განახლება არ ეხება (ცვლილებები მომხმარებლისაა),
+    //რომელიმე კლონის ჩავარდნისას კი პროექტი გამოიტოვება
+    private async Task<bool> UpdatePackageRepoCopies(SupportToolsParameters parameters, string consumerProjectName,
+        List<GitCopy> copies, CancellationToken cancellationToken)
     {
-        //კლონის გარეშე გასაახლებელი არაფერია
-        if (!Directory.Exists(packageRepoPath))
+        if (copies.Count == 0)
         {
             return true;
         }
 
-        var gitProcessor = new GitProcessor(true, _logger, packageRepoPath);
-        Result<bool> needCommitResult = gitProcessor.NeedCommit();
-        if (needCommitResult.IsFailure)
+        IReadOnlyList<GitCopyUpdate> updates =
+            await GitCopiesUpdater.Create(_logger, _httpClientFactory, parameters, _remoteHeads)
+                .Update(copies, cancellationToken);
+        foreach (GitCopyUpdate update in updates)
         {
-            StShared.WriteErrorLine(
-                $"Cannot check changes of package repository {packageRepoPath} for project {consumerProjectName}, skipped: {needCommitResult.Error.Description}",
-                true, _logger);
-            return false;
+            string packageRepoPath = update.Copy.FolderPath;
+            switch (update.Kind)
+            {
+                case EGitCopyUpdateKind.Pulled:
+                    StShared.ConsoleWriteInformationLine(_logger, true,
+                        $"Package repository {packageRepoPath} was pulled for project {consumerProjectName}");
+                    break;
+                case EGitCopyUpdateKind.HasChanges:
+                    StShared.WriteWarningLine(
+                        $"Package repository {packageRepoPath} has local changes and was not pulled for project {consumerProjectName}",
+                        true, _logger);
+                    break;
+                case EGitCopyUpdateKind.Failed:
+                    StShared.WriteErrorLine(
+                        $"Cannot pull package repository {packageRepoPath} with --ff-only for project {consumerProjectName}, skipped: {update.ErrorMessage}",
+                        true, _logger);
+                    break;
+            }
         }
 
-        if (needCommitResult.Value)
-        {
-            StShared.WriteWarningLine(
-                $"Package repository {packageRepoPath} has local changes and was not pulled for project {consumerProjectName}",
-                true, _logger);
-            return true;
-        }
-
-        if (gitProcessor.PullFastForwardOnly().IsSuccess)
-        {
-            return true;
-        }
-
-        StShared.WriteErrorLine(
-            $"Cannot pull package repository {packageRepoPath} with --ff-only for project {consumerProjectName}, skipped",
-            true, _logger);
-        return false;
+        int failedCount = updates.Count(x => x.Kind == EGitCopyUpdateKind.Failed);
+        StShared.ConsoleWriteInformationLine(_logger, true, string.Create(CultureInfo.InvariantCulture,
+            $"Checked {updates.Count} package repository copies of {consumerProjectName}: {updates.Count(x => x.Kind == EGitCopyUpdateKind.AtRemoteHead)} without a request to the git server, {updates.Count(x => x.Kind is EGitCopyUpdateKind.Fetched or EGitCopyUpdateKind.Pulled)} fetched, {updates.Count(x => x.Kind == EGitCopyUpdateKind.Pulled)} pulled, {updates.Count(x => x.Kind == EGitCopyUpdateKind.HasChanges)} with local changes, {failedCount} failed"));
+        return failedCount == 0;
     }
 
     //მომხმარებელი პროექტის მთავარ რეპოზიტორიაში უკვე არსებული ამ პაკეტის პროექტის პაკეტების

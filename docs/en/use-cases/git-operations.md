@@ -147,6 +147,15 @@ server's branch) makes no request to the git host at all.
 * Every question (the commit message) is asked before the parallel part.
 * After a push SupportTools tells SupportToolsServer, which checks that remote
 again and updates its clone.
+* `Distribute all packages` (also its group and project variants) and
+`Package distribution` update the copies of the package repositories next to
+each project the same way, instead of a `git pull --ff-only` of every copy: a
+clean copy at the known remote commit makes no request to the git host, the
+others are fetched and fast-forwarded, the copies of one project 8 at a time.
+The known commit is the one the run's own sync of that package ended with
+(so a package pushed earlier in the run is known at once); a repository the
+run has not synced is asked from SupportToolsServer once. Each project then
+prints `Checked N package repository copies of <project>: K without a request to the git server, ... fetched, ... pulled, ... with local changes, ... failed`.
 
 **Steps**
 

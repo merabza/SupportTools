@@ -38,6 +38,9 @@ internal sealed class GitRepositorySyncer
 
     public bool Pushed => _outcomes.Exists(x => x.Pushed);
 
+    //remote-ის ვერსია, რომლითაც სინქრონიზაცია დასრულდა: SupportToolsServer-ისა, ან ბოლო fetch-ით და push-ით ნანახი
+    public GitHead? KnownHead => _knownHead;
+
     public void Run()
     {
         int lastPushIndex = -1;
@@ -181,7 +184,7 @@ internal sealed class GitRepositorySyncer
         bool pushRetried = false;
         for (int step = 0; step < MaxSyncSteps; step++)
         {
-            (GitState state, string? upstreamCommit, string? error) = GetState(folder.FolderPath);
+            (GitState state, string? upstreamCommit, string? error) = GetState(_commands, folder.FolderPath);
             Result result;
             switch (state)
             {
@@ -238,16 +241,17 @@ internal sealed class GitRepositorySyncer
             : GitUnfinishedMerge.Describe(folder.FolderPath, statusResult.Value.UnmergedFiles);
     }
 
-    //V2-ის GitProcessor.GetGitState-ის წესი: HEAD, upstream და მათი საერთო წინაპარი
-    private (GitState State, string? UpstreamCommit, string? Error) GetState(string folderPath)
+    //V2-ის GitProcessor.GetGitState-ის წესი: HEAD, upstream და მათი საერთო წინაპარი. GitCopiesUpdater-იც მას იყენებს
+    internal static (GitState State, string? UpstreamCommit, string? Error) GetState(GitFolderCommands commands,
+        string folderPath)
     {
-        Result<string> localResult = _commands.RevParse(folderPath, "@");
+        Result<string> localResult = commands.RevParse(folderPath, "@");
         if (localResult.IsFailure)
         {
             return (GitState.Unknown, null, localResult.Error.Description);
         }
 
-        Result<string> upstreamResult = _commands.RevParse(folderPath, "@{u}");
+        Result<string> upstreamResult = commands.RevParse(folderPath, "@{u}");
         if (upstreamResult.IsFailure)
         {
             return (GitState.Unknown, null, $"has no upstream branch: {upstreamResult.Error.Description}");
@@ -260,7 +264,7 @@ internal sealed class GitRepositorySyncer
             return (GitState.UpToDate, upstream, null);
         }
 
-        Result<string> baseResult = _commands.MergeBase(folderPath);
+        Result<string> baseResult = commands.MergeBase(folderPath);
         if (baseResult.IsFailure)
         {
             return (GitState.Unknown, null, baseResult.Error.Description);

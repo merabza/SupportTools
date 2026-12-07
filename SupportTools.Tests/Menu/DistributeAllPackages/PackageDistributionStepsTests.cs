@@ -89,6 +89,27 @@ public sealed class PackageDistributionStepsTests : IDisposable
         Assert.Same(result, _menuParameters.ProjectBuildCheckResults["App"]);
     }
 
+    //the build check restores without NuGet's HTTP cache: a package uploaded earlier in the same run is not yet in the
+    //cached version list. The solution is not valid, so dotnet stops at once, after the command was printed
+    [Fact]
+    public void CheckBuild_WhenTheProjectHasASolution_BuildsWithoutTheHttpCache()
+    {
+        // Arrange
+        string solutionFile = Path.Combine(_tempFolder, "Invalid.slnx");
+        File.WriteAllText(solutionFile, "not a solution");
+        var project = new ProjectModel
+        {
+            ProjectType = EProjectType.IsPackage, ProjectFolderName = _tempFolder, SolutionFileName = solutionFile
+        };
+
+        // Act
+        _sut.CheckBuild("App", project, false, CancellationToken.None);
+
+        // Assert
+        Assert.Contains($"build {solutionFile} -p:RestoreNoHttpCache=true", _consoleOutput.ToString(),
+            StringComparison.Ordinal);
+    }
+
     [Fact]
     public void CheckPackageSolution_WhenProjectIsNotRegistered_Fails()
     {

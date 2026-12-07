@@ -286,6 +286,37 @@ public sealed class SyncMultipleProjectsGitsToolActionV3Tests : IDisposable
         Assert.Contains($"RepoC  {folder}: committed, pushed", output, StringComparison.Ordinal);
     }
 
+    //Distribute all packages compares the copies of a git with the head its sync ended with: the server's head of a
+    //folder that was left without fetching, the pushed commit of a pushed one; a cloned git without a server head has
+    //none
+    [Fact]
+    public async Task Run_WithLearnedHeads_RecordsTheHeadEveryGitEndsWith()
+    {
+        // Arrange
+        UseServer();
+        string folderA = CloneInto("Local1", "RepoA");
+        string knownCommit = Head(folderA);
+        PushNewCommit("RepoA");
+        string folderC = CloneInto("Local2", "RepoC");
+        RespondHeads(("RepoA", "main", knownCommit), ("RepoC", "main", Head(folderC)));
+        await File.WriteAllTextAsync(Path.Combine(folderC, "New.txt"), "new");
+        var learnedHeads = new GitRemoteHeads();
+
+        // Act
+        bool result = await Create(null, null, true, "Sync message", learnedHeads: learnedHeads).Run();
+
+        // Assert
+        Assert.True(result);
+        Assert.True(learnedHeads.TryGet("RepoA", out GitHead? headA));
+        Assert.Equal(new GitHead("main", knownCommit), headA);
+        Assert.True(learnedHeads.TryGet("RepoC", out GitHead? headC));
+        Assert.Equal(new GitHead("main", GitTestRepositories.RunGit("-C", _remotes["RepoC"], "rev-parse", "main")),
+            headC);
+        Assert.Equal(Head(folderC), headC.CommitId);
+        Assert.True(Directory.Exists(GitFolder("Remote1", "RepoB")));
+        Assert.False(learnedHeads.TryGet("RepoB", out _));
+    }
+
     //a branch made here and never pushed is published under its name; the line names it, the summary counts a push
     [Fact]
     public async Task Run_WhenAFolderIsOnABranchWithoutUpstream_PublishesTheBranch()
@@ -917,7 +948,8 @@ public sealed class SyncMultipleProjectsGitsToolActionV3Tests : IDisposable
 
     private SyncMultipleProjectsGitsToolActionV3 Create(string? projectGroupName, string? projectName,
         bool includeRemoteProjects, string? useMessage = null, ILogger? logger = null,
-        IProgressConsole? progressConsole = null, string? requiredBranchName = null)
+        IProgressConsole? progressConsole = null, string? requiredBranchName = null,
+        GitRemoteHeads? learnedHeads = null)
     {
         var syncParameters = SyncMultipleProjectsGitsParametersV2.Create(_parameters, projectGroupName, projectName,
             includeRemoteProjects);
@@ -930,7 +962,7 @@ public sealed class SyncMultipleProjectsGitsToolActionV3Tests : IDisposable
             {
                 _boolQuestions.Add((question, defaultValue));
                 return _boolAnswers.Dequeue();
-            }, progressConsole, requiredBranchName);
+            }, progressConsole, requiredBranchName, learnedHeads);
     }
 
     private void UseServer()

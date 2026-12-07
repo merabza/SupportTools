@@ -2,12 +2,14 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using LibGitData.Models;
+using LibGitWork.SyncV3;
 using Microsoft.Extensions.Logging;
 using Moq;
 using ParametersManagement.LibApiClientParameters;
@@ -59,6 +61,8 @@ public sealed class PackageDistributorTests : IDisposable
         _mainRepoFolder = Path.Combine(_appFolder, "App");
         Directory.CreateDirectory(_mainRepoFolder);
         File.WriteAllText(Path.Combine(_mainRepoFolder, "Directory.Packages.props"), PackagesProps);
+        //a source file, which is no XML: only the project and props files of the repository may be read as XML
+        File.WriteAllText(Path.Combine(_mainRepoFolder, "Program.cs"), "internal static class Program;");
 
         _parameters.LocalPackageManagerWebApiClientName = ApiClientName;
         _parameters.ApiClients[ApiClientName] = new ApiClientSettings { Server = Server };
@@ -113,6 +117,37 @@ public sealed class PackageDistributorTests : IDisposable
         Assert.Contains("""<PackageVersion Include="Lib.B" Version="1.0.2" />""", packagesProps,
             StringComparison.Ordinal);
         Assert.DoesNotContain("[ERROR]", ConsoleText(), StringComparison.Ordinal);
+        Assert.Contains($"Package repository {_copyFolder} was pulled for project App", ConsoleText(),
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "Checked 1 package repository copies of App: 0 without a request to the git server, 1 fetched, 1 pulled, 0 with local changes, 0 failed",
+            ConsoleText(), StringComparison.Ordinal);
+    }
+
+    //the copy is at the head that the run already knows for Lib (its own sync of Lib ended there), so it is not
+    //fetched: the commit of the other computer is not in the copy, and Lib.B is no package of Lib there
+    [Fact]
+    public async Task DistributePackage_WhenTheCopyIsAtTheKnownHead_LeavesItWithoutARequestToTheGitServer()
+    {
+        // Arrange
+        var remoteHeads = new GitRemoteHeads();
+        remoteHeads.Remember("Lib", new GitHead("main", _initialCommit));
+
+        // Act
+        bool result = await CreateSut(remoteHeads).DistributePackage("Lib");
+
+        // Assert
+        Assert.True(result);
+        Assert.Equal(_initialCommit, Head(_copyFolder));
+        Assert.Equal(_initialCommit, GitTestRepositories.RunGit("-C", _copyFolder, "rev-parse", "origin/main"));
+        string packagesProps = ReadPackagesProps();
+        Assert.Contains("""<PackageVersion Include="Lib.A" Version="1.0.3" />""", packagesProps,
+            StringComparison.Ordinal);
+        Assert.Contains("""<PackageVersion Include="Lib.B" Version="1.0.1" />""", packagesProps,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "Checked 1 package repository copies of App: 1 without a request to the git server, 0 fetched, 0 pulled, 0 with local changes, 0 failed",
+            ConsoleText(), StringComparison.Ordinal);
     }
 
     //the local changes belong to the user: the copy stays as it is and the distribution goes on with it
@@ -293,9 +328,568 @@ public sealed class PackageDistributorTests : IDisposable
         Assert.Equal(_initialCommit, Head(_copyFolder));
     }
 
-    private PackageDistributor CreateSut()
+    [Fact]
+    public async Task DistributePackage_WhenThePackageProjectIsNotRegistered_Fails()
     {
-        return new PackageDistributor(new Mock<ILogger>().Object, _httpClientFactory.Object, _parametersManager.Object);
+        // Act
+        bool result = await CreateSut().DistributePackage("Missing");
+
+        // Assert
+        Assert.False(result);
+        Assert.Contains("Project Missing does not found", ConsoleText(), StringComparison.Ordinal);
+        Assert.Empty(_server.Requests);
+    }
+
+    [Fact]
+    public async Task DistributePackage_WhenTheProjectIsNoPackage_Fails()
+    {
+        // Act
+        bool result = await CreateSut().DistributePackage("App");
+
+        // Assert
+        Assert.False(result);
+        Assert.Contains("Project App is not package type project", ConsoleText(), StringComparison.Ordinal);
+        Assert.Empty(_server.Requests);
+    }
+
+    [Fact]
+    public async Task DistributePackage_WhenThePackageGitIsNotInGits_FailsBeforeTouchingTheCopy()
+    {
+        // Arrange
+        _parameters.Gits.Remove("Lib");
+
+        // Act
+        bool result = await CreateSut().DistributePackage("Lib");
+
+        // Assert
+        Assert.False(result);
+        Assert.Contains("Git repository with name Lib does not exists in Gits list", ConsoleText(),
+            StringComparison.Ordinal);
+        Assert.Equal(_initialCommit, Head(_copyFolder));
+    }
+
+    [Fact]
+    public async Task DistributePackage_WhenTheLocalPackageManagerIsNotNamed_Fails()
+    {
+        // Arrange
+        _parameters.LocalPackageManagerWebApiClientName = " ";
+
+        // Act
+        bool result = await CreateSut().DistributePackage("Lib");
+
+        // Assert
+        Assert.False(result);
+        Assert.Contains("LocalPackageManagerWebApiClientName does not specified", ConsoleText(),
+            StringComparison.Ordinal);
+        Assert.Equal(_initialCommit, Head(_copyFolder));
+    }
+
+    [Fact]
+    public async Task DistributePackage_WhenTheLocalPackageManagerApiClientIsMissing_Fails()
+    {
+        // Arrange
+        _parameters.LocalPackageManagerWebApiClientName = "MissingClient";
+
+        // Act
+        bool result = await CreateSut().DistributePackage("Lib");
+
+        // Assert
+        Assert.False(result);
+        Assert.Contains("ApiClient with name MissingClient does not exists", ConsoleText(), StringComparison.Ordinal);
+        Assert.Equal(_initialCommit, Head(_copyFolder));
+    }
+
+    //only the projects whose gits list names the package take it: neither the package project itself nor a project
+    //without the package is processed (both have no folder, so processing them would warn)
+    [Fact]
+    public async Task DistributePackage_WhenProjectsDoNotUseThePackage_ProcessesOnlyItsConsumers()
+    {
+        // Arrange
+        _parameters.Projects["Other"] = new ProjectModel { UseLocalPackages = true, GitProjectNames = ["Other"] };
+
+        // Act
+        bool result = await CreateSut().DistributePackage("Lib");
+
+        // Assert
+        Assert.True(result);
+        Assert.Equal(Head(_remote), Head(_copyFolder));
+        Assert.DoesNotContain("ProjectFolderName does not specified", ConsoleText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DistributePackage_WhenTheConsumerDoesNotUseLocalPackages_SkipsIt()
+    {
+        // Arrange
+        _parameters.Projects["App"].UseLocalPackages = false;
+
+        // Act
+        bool result = await CreateSut().DistributePackage("Lib");
+
+        // Assert
+        Assert.True(result);
+        Assert.Contains("UseLocalPackages is off for project App, skipped", ConsoleText(), StringComparison.Ordinal);
+        Assert.Equal(_initialCommit, Head(_copyFolder));
+        Assert.Equal(PackagesProps, ReadPackagesProps());
+    }
+
+    //the log names the package, the number of consumers it reached and every raised version
+    [Fact]
+    public async Task DistributePackage_WhenALoggerIsGiven_LogsTheRaisedVersionsAndTheConsumerCount()
+    {
+        // Arrange
+        var logger = new RecordingLogger();
+        string propsFile = Path.Combine(_mainRepoFolder, "Directory.Packages.props");
+
+        // Act
+        bool result = await new PackageDistributor(logger, _httpClientFactory.Object, _parametersManager.Object)
+            .DistributePackage("Lib");
+
+        // Assert
+        Assert.True(result);
+        Assert.Contains((LogLevel.Information, $"Updated package Lib.A version 1.0.0 -> 1.0.3 in {propsFile}"),
+            logger.Messages);
+        Assert.Contains((LogLevel.Information, $"Updated package Lib.B version 1.0.1 -> 1.0.2 in {propsFile}"),
+            logger.Messages);
+        Assert.Contains((LogLevel.Information, "Package distribution for Lib finished. Consumer projects processed: 1"),
+            logger.Messages);
+    }
+
+    //the log names every replaced reference
+    [Fact]
+    public async Task DistributePackage_WhenAReferenceIsReplacedWithALogger_LogsIt()
+    {
+        // Arrange
+        var logger = new RecordingLogger();
+        string projectFile = WriteAppProject(@"..\Lib\Lib.A\Lib.A.csproj");
+        var sut = new PackageDistributor(logger, _httpClientFactory.Object, _parametersManager.Object,
+            new FakePackageReferenceCommands(() => true));
+
+        // Act
+        bool result = await sut.DistributePackage("Lib");
+
+        // Assert
+        Assert.True(result);
+        Assert.Contains(
+            (LogLevel.Information,
+                $"Replaced ProjectReference {Path.Combine(_copyFolder, "Lib.A", "Lib.A.csproj")} with package Lib.A 1.0.3 in {projectFile}"),
+            logger.Messages);
+    }
+
+    [Fact]
+    public async Task DistributePackagesToProject_WhenTheProjectHasNoFolder_SkipsIt()
+    {
+        // Arrange
+        _parameters.Projects["App"] = new ProjectModel
+        {
+            ProjectFolderName = " ", UseLocalPackages = true, GitProjectNames = ["App", "Lib"]
+        };
+
+        // Act
+        bool result = await CreateSut().DistributePackagesToProject("App", ["Lib"]);
+
+        // Assert
+        Assert.True(result);
+        Assert.Contains("ProjectFolderName does not specified for project App, skipped", ConsoleText(),
+            StringComparison.Ordinal);
+        Assert.Equal(_initialCommit, Head(_copyFolder));
+    }
+
+    //the main repository is the git named like the project: the project must list it
+    [Fact]
+    public async Task DistributePackagesToProject_WhenTheProjectDoesNotListItsMainGit_SkipsIt()
+    {
+        // Arrange
+        _parameters.Projects["App"].GitProjectNames.Remove("App");
+
+        // Act
+        bool result = await CreateSut().DistributePackagesToProject("App", ["Lib"]);
+
+        // Assert
+        Assert.True(result);
+        Assert.Contains("Main git repository does not found for project App, skipped", ConsoleText(),
+            StringComparison.Ordinal);
+        Assert.Equal(_initialCommit, Head(_copyFolder));
+        Assert.Equal(PackagesProps, ReadPackagesProps());
+    }
+
+    //the main git is listed, but the gits list leaves it out (it has no .gitignore template)
+    [Fact]
+    public async Task DistributePackagesToProject_WhenTheMainGitIsLeftOutOfTheGitsList_SkipsIt()
+    {
+        // Arrange
+        _parameters.Gits["App"].GitIgnorePatternName = null;
+
+        // Act
+        bool result = await CreateSut().DistributePackagesToProject("App", ["Lib"]);
+
+        // Assert
+        Assert.True(result);
+        Assert.Contains("Main git repository does not found for project App, skipped", ConsoleText(),
+            StringComparison.Ordinal);
+        Assert.Equal(_initialCommit, Head(_copyFolder));
+    }
+
+    [Fact]
+    public async Task DistributePackagesToProject_WhenTheMainRepositoryFolderIsMissing_SkipsIt()
+    {
+        // Arrange
+        Directory.Delete(_mainRepoFolder, true);
+
+        // Act
+        bool result = await CreateSut().DistributePackagesToProject("App", ["Lib"]);
+
+        // Assert
+        Assert.True(result);
+        Assert.Contains($"Main repository folder {_mainRepoFolder} does not exists for project App, skipped",
+            ConsoleText(), StringComparison.Ordinal);
+        Assert.Equal(_initialCommit, Head(_copyFolder));
+    }
+
+    //the gits list leaves the package git out (it has no .gitignore template): that package is skipped
+    [Fact]
+    public async Task DistributePackagesToProject_WhenThePackageGitIsLeftOutOfTheGitsList_SkipsThatPackage()
+    {
+        // Arrange
+        _parameters.Gits["Lib"].GitIgnorePatternName = null;
+
+        // Act
+        bool result = await CreateSut().DistributePackagesToProject("App", ["Lib"]);
+
+        // Assert
+        Assert.True(result);
+        Assert.Contains("Git repository Lib does not found in gits list for project App, skipped", ConsoleText(),
+            StringComparison.Ordinal);
+        Assert.Contains("GitIgnorePatternName is empty for Git Repo with key Lib", ConsoleText(),
+            StringComparison.Ordinal);
+        Assert.Equal(_initialCommit, Head(_copyFolder));
+        Assert.Equal(PackagesProps, ReadPackagesProps());
+    }
+
+    //the package of a project reference is not on the package server: the reference stays and the project fails
+    [Fact]
+    public async Task DistributePackage_WhenTheReferencedPackageIsNotOnTheServer_KeepsTheReferenceAndFails()
+    {
+        // Arrange
+        WriteAppProject(@"..\Lib\Lib.C\Lib.C.csproj");
+        var commands = new FakePackageReferenceCommands(() => true);
+
+        // Act
+        bool result = await CreateSut(commands).DistributePackage("Lib");
+
+        // Assert
+        Assert.False(result);
+        Assert.Empty(commands.Calls);
+        Assert.Contains(
+            "Package Lib.C does not found on local package manager. Publish it first with Build Package command",
+            ConsoleText(), StringComparison.Ordinal);
+    }
+
+    //only the references into the copy of the package are replaced
+    [Fact]
+    public async Task DistributePackage_WhenAReferenceIsOutsideTheCopy_LeavesIt()
+    {
+        // Arrange
+        string projectFile = WriteAppProject(@"..\Other\Other.A\Other.A.csproj", @"..\Lib\Lib.A\Lib.A.csproj");
+        var commands = new FakePackageReferenceCommands(() => true);
+
+        // Act
+        bool result = await CreateSut(commands).DistributePackage("Lib");
+
+        // Assert
+        Assert.True(result);
+        string libReference = Path.Combine(_copyFolder, "Lib.A", "Lib.A.csproj");
+        Assert.Equal([
+            $"remove reference {projectFile} {libReference}", $"add package {projectFile} Lib.A 1.0.3",
+            $"restore {projectFile}"
+        ], commands.Calls);
+    }
+
+    //the restore with the package fails: the swap is undone, nothing is logged as replaced and the project fails
+    [Fact]
+    public async Task DistributePackage_WhenTheReferenceCannotBeReplaced_Fails()
+    {
+        // Arrange
+        string projectFile = WriteAppProject(@"..\Lib\Lib.A\Lib.A.csproj");
+        var commands = new FakePackageReferenceCommands(() => true) { RestoreSucceeds = false };
+        var logger = new RecordingLogger();
+        var sut = new PackageDistributor(logger, _httpClientFactory.Object, _parametersManager.Object, commands);
+
+        // Act
+        bool result = await sut.DistributePackage("Lib");
+
+        // Assert
+        Assert.False(result);
+        Assert.Contains($"add reference {projectFile} {Path.Combine(_copyFolder, "Lib.A", "Lib.A.csproj")}",
+            commands.Calls);
+        Assert.DoesNotContain(logger.Messages,
+            x => x.Message.StartsWith("Replaced ProjectReference", StringComparison.Ordinal));
+    }
+
+    //every project file of the main repository is named while it is processed
+    [Fact]
+    public async Task DistributePackage_WhenTheMainRepositoryHasAProject_NamesItOnTheConsole()
+    {
+        // Arrange
+        string projectFile = WriteAppProject(@"..\Other\Other.A\Other.A.csproj");
+
+        // Act
+        bool result = await CreateSut(new FakePackageReferenceCommands(() => true)).DistributePackage("Lib");
+
+        // Assert
+        Assert.True(result);
+        Assert.Contains($"Processing {projectFile}", ConsoleText(), StringComparison.Ordinal);
+    }
+
+    //two packages fail in one project: the project still fails
+    [Fact]
+    public async Task DistributePackagesToProject_WhenTwoPackagesFail_Fails()
+    {
+        // Arrange
+        AddPackageGitBehindItsRemote("Ext");
+        await WritePackagesProps(("Lib.B", "1.0.1"), ("Ext.B", "1.0.1"));
+        _server.Respond("GET /v3/package/lib.b/index.json", "{}", HttpStatusCode.InternalServerError);
+
+        // Act
+        bool result = await CreateSut().DistributePackagesToProject("App", ["Lib", "Ext"]);
+
+        // Assert
+        Assert.False(result);
+        Assert.Contains("Cannot get versions for package Lib.B", ConsoleText(), StringComparison.Ordinal);
+        Assert.Contains("Package Ext.B does not found on local package manager", ConsoleText(),
+            StringComparison.Ordinal);
+    }
+
+    //the consumers are processed in name order
+    [Fact]
+    public async Task DistributePackage_WhenThereAreTwoConsumers_ProcessesThemInNameOrder()
+    {
+        // Arrange
+        AddConsumer("Bpp");
+
+        // Act
+        bool result = await CreateSut().DistributePackage("Lib");
+
+        // Assert
+        Assert.True(result);
+        string output = ConsoleText();
+        int appIndex = output.IndexOf("package repository copies of App:", StringComparison.Ordinal);
+        int bppIndex = output.IndexOf("package repository copies of Bpp:", StringComparison.Ordinal);
+        Assert.True(appIndex >= 0 && bppIndex > appIndex, output);
+    }
+
+    //both consumers fail: the distribution fails
+    [Fact]
+    public async Task DistributePackage_WhenTwoConsumersFail_Fails()
+    {
+        // Arrange
+        AddConsumer("Bpp");
+        _server.Respond("GET /v3/package/lib.b/index.json", "{}", HttpStatusCode.InternalServerError);
+
+        // Act
+        bool result = await CreateSut().DistributePackage("Lib");
+
+        // Assert
+        Assert.False(result);
+        Assert.Equal(2, ConsoleText().Split("Cannot get versions for package Lib.B").Length - 1);
+    }
+
+    //a file of the copy that is no project file names no package of Lib, even under an ignored folder
+    [Fact]
+    public async Task DistributePackage_WhenTheCopyHasAFileNamedLikeAPackage_DoesNotTakeItForAPackage()
+    {
+        // Arrange
+        Directory.CreateDirectory(Path.Combine(_copyFolder, "bin"));
+        await File.WriteAllTextAsync(Path.Combine(_copyFolder, "bin", "Lib.Docs.md"), "docs");
+        await WritePackagesProps(("Lib.A", "1.0.0"), ("Lib.Docs", "1.0.0"));
+
+        // Act
+        bool result = await CreateSut().DistributePackage("Lib");
+
+        // Assert
+        Assert.True(result);
+        string packagesProps = ReadPackagesProps();
+        Assert.Contains("""<PackageVersion Include="Lib.A" Version="1.0.3" />""", packagesProps,
+            StringComparison.Ordinal);
+        Assert.Contains("""<PackageVersion Include="Lib.Docs" Version="1.0.0" />""", packagesProps,
+            StringComparison.Ordinal);
+    }
+
+    //without the copy of the package git its packages are known by their names: the package project's name and
+    //the names under it
+    [Fact]
+    public async Task DistributePackage_WhenTheCopyIsMissing_RaisesThePackagesByTheirNames()
+    {
+        // Arrange
+        GitTestRepositories.DeleteFolder(_copyFolder);
+        await WritePackagesProps(("Lib", "1.0.0"), ("Lib.A", "1.0.0"), ("LibX.C", "1.0.0"), ("Other.D", "1.0.0"));
+        _server.Respond("GET /v3/package/lib/index.json", """{"versions":["1.0.0","1.0.4"]}""");
+
+        // Act
+        bool result = await CreateSut().DistributePackage("Lib");
+
+        // Assert
+        Assert.True(result);
+        string packagesProps = ReadPackagesProps();
+        Assert.Contains("""<PackageVersion Include="Lib" Version="1.0.4" />""", packagesProps,
+            StringComparison.Ordinal);
+        Assert.Contains("""<PackageVersion Include="Lib.A" Version="1.0.3" />""", packagesProps,
+            StringComparison.Ordinal);
+        Assert.Contains("""<PackageVersion Include="LibX.C" Version="1.0.0" />""", packagesProps,
+            StringComparison.Ordinal);
+        Assert.Contains("""<PackageVersion Include="Other.D" Version="1.0.0" />""", packagesProps,
+            StringComparison.Ordinal);
+    }
+
+    //a PackageVersion without a package name is no package of anybody
+    [Fact]
+    public async Task DistributePackage_WhenAPackageVersionHasNoName_LeavesIt()
+    {
+        // Arrange
+        GitTestRepositories.DeleteFolder(_copyFolder);
+        await WritePackagesProps((null, "1.0.0"), (" ", "1.0.0"), ("Lib.A", "1.0.0"));
+
+        // Act
+        bool result = await CreateSut().DistributePackage("Lib");
+
+        // Assert
+        Assert.True(result);
+        string packagesProps = ReadPackagesProps();
+        Assert.Contains("""<PackageVersion Version="1.0.0" />""", packagesProps, StringComparison.Ordinal);
+        Assert.Contains("""<PackageVersion Include=" " Version="1.0.0" />""", packagesProps,
+            StringComparison.Ordinal);
+        Assert.Contains("""<PackageVersion Include="Lib.A" Version="1.0.3" />""", packagesProps,
+            StringComparison.Ordinal);
+    }
+
+    //every version is the latest already: the file is not written again (a save would add an XML declaration)
+    [Fact]
+    public async Task DistributePackage_WhenTheVersionsAreTheLatest_LeavesTheFileAsItIs()
+    {
+        // Arrange
+        string propsContent = await WritePackagesProps(("Lib.A", "1.0.3"), ("Lib.B", "1.0.2"));
+
+        // Act
+        bool result = await CreateSut().DistributePackage("Lib");
+
+        // Assert
+        Assert.True(result);
+        Assert.Equal(propsContent, ReadPackagesProps());
+    }
+
+    //the versions of one package cannot be read: the others are still raised, and the project fails
+    [Fact]
+    public async Task DistributePackage_WhenTheVersionsOfAPackageCannotBeRead_RaisesTheOthersAndFails()
+    {
+        // Arrange
+        _server.Respond("GET /v3/package/lib.b/index.json", "{}", HttpStatusCode.InternalServerError);
+
+        // Act
+        bool result = await CreateSut().DistributePackage("Lib");
+
+        // Assert
+        Assert.False(result);
+        Assert.Contains("Cannot get versions for package Lib.B. Status code is InternalServerError", ConsoleText(),
+            StringComparison.Ordinal);
+        string packagesProps = ReadPackagesProps();
+        Assert.Contains("""<PackageVersion Include="Lib.A" Version="1.0.3" />""", packagesProps,
+            StringComparison.Ordinal);
+        Assert.Contains("""<PackageVersion Include="Lib.B" Version="1.0.1" />""", packagesProps,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DistributePackage_WhenTheVersionsListOfAPackageIsEmpty_Fails()
+    {
+        // Arrange
+        _server.Respond("GET /v3/package/lib.b/index.json", """{"versions":[]}""");
+
+        // Act
+        bool result = await CreateSut().DistributePackage("Lib");
+
+        // Assert
+        Assert.False(result);
+        Assert.Contains("Versions list is empty for package Lib.B", ConsoleText(), StringComparison.Ordinal);
+        Assert.Contains("""<PackageVersion Include="Lib.B" Version="1.0.1" />""", ReadPackagesProps(),
+            StringComparison.Ordinal);
+    }
+
+    //the service index and the versions of a package are read once, however many times they are needed
+    [Fact]
+    public async Task DistributePackage_WhenAPackageIsNeededTwice_AsksTheServerOnce()
+    {
+        // Arrange
+        WriteAppProject(@"..\Lib\Lib.A\Lib.A.csproj");
+
+        // Act
+        bool result = await CreateSut(new FakePackageReferenceCommands(() => true)).DistributePackage("Lib");
+
+        // Assert
+        Assert.True(result);
+        Assert.Single(_server.Requests, x => x == "GET /v3/index.json");
+        Assert.Single(_server.Requests, x => x == "GET /v3/package/lib.a/index.json");
+    }
+
+    [Fact]
+    public async Task DistributePackage_WhenTheServiceIndexCannotBeRead_Fails()
+    {
+        // Arrange
+        _server.Respond("GET /v3/index.json", "{}", HttpStatusCode.InternalServerError);
+
+        // Act
+        bool result = await CreateSut().DistributePackage("Lib");
+
+        // Assert
+        Assert.False(result);
+        Assert.Contains(
+            "Cannot get nuget service index http://127.0.0.1:0/v3/index.json. Status code is InternalServerError",
+            ConsoleText(), StringComparison.Ordinal);
+        Assert.Equal(PackagesProps, ReadPackagesProps());
+    }
+
+    [Fact]
+    public async Task DistributePackage_WhenTheServiceIndexHasNoPackageBaseAddress_Fails()
+    {
+        // Arrange
+        _server.Respond("GET /v3/index.json",
+            """{"resources":[{"@id":"http://127.0.0.1:0/v3/search","@type":"SearchQueryService"}]}""");
+
+        // Act
+        bool result = await CreateSut().DistributePackage("Lib");
+
+        // Assert
+        Assert.False(result);
+        Assert.Contains(
+            "PackageBaseAddress resource does not found in nuget service index http://127.0.0.1:0/v3/index.json",
+            ConsoleText(), StringComparison.Ordinal);
+        Assert.Equal(PackagesProps, ReadPackagesProps());
+    }
+
+    //four-part versions are compared as versions, not as text
+    [Fact]
+    public void GetLatestVersion_WhenEveryVersionIsNumeric_ReturnsTheHighest()
+    {
+        // Act
+        string result = PackageDistributor.GetLatestVersion(["1.0.9", "1.0.10", "1.0.2"]);
+
+        // Assert
+        Assert.Equal("1.0.10", result);
+    }
+
+    //a version that is not numeric (a prerelease) cannot be compared: the last one of the server's ascending list wins
+    [Fact]
+    public void GetLatestVersion_WhenAVersionIsNotNumeric_ReturnsTheLastOne()
+    {
+        // Act
+        string result = PackageDistributor.GetLatestVersion(["1.0.0", "1.0.5", "2.0.0-beta"]);
+
+        // Assert
+        Assert.Equal("2.0.0-beta", result);
+    }
+
+    private PackageDistributor CreateSut(GitRemoteHeads? remoteHeads = null)
+    {
+        return new PackageDistributor(new Mock<ILogger>().Object, _httpClientFactory.Object, _parametersManager.Object,
+            remoteHeads);
     }
 
     private PackageDistributor CreateSut(IPackageReferenceCommands commands)
@@ -339,6 +933,28 @@ public sealed class PackageDistributorTests : IDisposable
         return remote;
     }
 
+    //consumer {name} like App: its main repository with Lib.B 1.0.1 in Directory.Packages.props and its copy of Lib
+    private void AddConsumer(string name)
+    {
+        string projectFolder = Path.Combine(_tempFolder, "Projects", name);
+        string mainRepoFolder = Path.Combine(projectFolder, name);
+        Directory.CreateDirectory(mainRepoFolder);
+        File.WriteAllText(Path.Combine(mainRepoFolder, "Directory.Packages.props"),
+            """<Project><ItemGroup><PackageVersion Include="Lib.B" Version="1.0.1" /></ItemGroup></Project>""");
+        string copyFolder = Path.Combine(projectFolder, "Lib");
+        GitTestRepositories.RunGit("clone", _remote, copyFolder);
+        GitTestRepositories.ConfigureRepository(copyFolder);
+
+        _parameters.Gits[name] = new GitDataModel
+        {
+            GitProjectAddress = $"git@github.com:x/{name}.git", GitProjectFolderName = name, GitIgnorePatternName = "CSharp"
+        };
+        _parameters.Projects[name] = new ProjectModel
+        {
+            ProjectFolderName = projectFolder, UseLocalPackages = true, GitProjectNames = [name, "Lib"]
+        };
+    }
+
     //App gets SpaProjectName AppFront without a GitProjects record and a front git in the SPA project's folder
     private void AddFrontGitWithMissingSpaProject()
     {
@@ -362,21 +978,43 @@ public sealed class PackageDistributorTests : IDisposable
         return File.ReadAllText(Path.Combine(_mainRepoFolder, "Directory.Packages.props"));
     }
 
+    //Directory.Packages.props of App with these PackageVersion entries (a null name leaves Include out); returns it
+    private async Task<string> WritePackagesProps(params (string? Name, string Version)[] packages)
+    {
+        IEnumerable<string> entries = packages.Select(x => x.Name is null
+            ? $"    <PackageVersion Version=\"{x.Version}\" />"
+            : $"    <PackageVersion Include=\"{x.Name}\" Version=\"{x.Version}\" />");
+        string content = string.Join(Environment.NewLine,
+            ["<Project>", "  <ItemGroup>", .. entries, "  </ItemGroup>", "</Project>"]);
+        await File.WriteAllTextAsync(Path.Combine(_mainRepoFolder, "Directory.Packages.props"), content);
+        return content;
+    }
+
+    //App.csproj in App's main repository with these project references; returns its path
+    private string WriteAppProject(params string[] references)
+    {
+        string projectFile = Path.Combine(_mainRepoFolder, "App.csproj");
+        IEnumerable<string> entries = references.Select(x => $"    <ProjectReference Include=\"{x}\" />");
+        File.WriteAllText(projectFile, string.Join(Environment.NewLine,
+            ["<Project Sdk=\"Microsoft.NET.Sdk\">", "  <ItemGroup>", .. entries, "  </ItemGroup>", "</Project>"]));
+        return projectFile;
+    }
+
     private string ConsoleText()
     {
         return _consoleOutput.ToString();
     }
 
-    //the local package manager: the registered routes answer with JSON, the rest with 404
+    //the local package manager: the registered routes answer with their status and JSON, the rest with 404
     private sealed class RoutingHttpMessageHandler : HttpMessageHandler
     {
-        private readonly Dictionary<string, string> _responses = [];
+        private readonly Dictionary<string, (HttpStatusCode StatusCode, string Body)> _responses = [];
 
         public List<string> Requests { get; } = [];
 
-        public void Respond(string request, string body)
+        public void Respond(string request, string body, HttpStatusCode statusCode = HttpStatusCode.OK)
         {
-            _responses[request] = body;
+            _responses[request] = (statusCode, body);
         }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
@@ -385,15 +1023,37 @@ public sealed class PackageDistributorTests : IDisposable
             string key = $"{request.Method} {request.RequestUri!.AbsolutePath}";
             Requests.Add(key);
 
-            if (!_responses.TryGetValue(key, out string? body))
+            if (!_responses.TryGetValue(key, out (HttpStatusCode StatusCode, string Body) response))
             {
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound) { RequestMessage = request });
             }
 
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            return Task.FromResult(new HttpResponseMessage(response.StatusCode)
             {
-                RequestMessage = request, Content = new StringContent(body, Encoding.UTF8, "application/json")
+                RequestMessage = request,
+                Content = new StringContent(response.Body, Encoding.UTF8, "application/json")
             });
+        }
+    }
+
+    private sealed class RecordingLogger : ILogger
+    {
+        public List<(LogLevel Level, string Message)> Messages { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull
+        {
+            return null;
+        }
+
+        public bool IsEnabled(LogLevel logLevel)
+        {
+            return true;
+        }
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            Messages.Add((logLevel, formatter(state, exception)));
         }
     }
 
@@ -410,6 +1070,9 @@ public sealed class PackageDistributorTests : IDisposable
 
         public List<string> Calls { get; } = [];
         public List<bool> CopiesWereUpdatedAtRestore { get; } = [];
+
+        //false: every restore fails, as with a package version that cannot be restored
+        public bool RestoreSucceeds { get; init; } = true;
 
         public Result RemoveReferenceFromProject(string projectFilePath, string referenceProjectFilePath)
         {
@@ -428,7 +1091,7 @@ public sealed class PackageDistributorTests : IDisposable
         {
             Calls.Add($"restore {projectFilePath}");
             CopiesWereUpdatedAtRestore.Add(_copiesAreUpdated());
-            return Result.Success();
+            return RestoreSucceeds ? Result.Success() : Error.Problem("RestoreFailed", "restore failed");
         }
 
         public Result RemovePackageFromProject(string projectFilePath, string packageName)
