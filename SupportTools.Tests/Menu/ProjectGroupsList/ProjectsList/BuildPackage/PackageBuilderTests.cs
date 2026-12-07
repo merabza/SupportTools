@@ -24,6 +24,7 @@ namespace SupportTools.Tests.Menu.ProjectGroupsList.ProjectsList.BuildPackage;
 public sealed class PackageBuilderTests : IDisposable
 {
     private const string ApiClientName = "LocalPackages";
+    private const string ApiKey = "fake-api-key-of-PackageBuilderTests";
 
     private readonly StringWriter _consoleOutput = new(CultureInfo.InvariantCulture);
     private readonly TextWriter _originalConsoleOutput;
@@ -45,7 +46,7 @@ public sealed class PackageBuilderTests : IDisposable
 
         _parameters.LocalPackageManagerWebApiClientName = ApiClientName;
         _parameters.ApiClients[ApiClientName] =
-            new ApiClientSettings { Server = "http://127.0.0.1:0/", ApiKey = "key" };
+            new ApiClientSettings { Server = "http://127.0.0.1:0/", ApiKey = ApiKey };
         _parameters.Projects[_projectName] = new ProjectModel
         {
             ProjectType = EProjectType.IsPackage, SolutionFileName = Path.Combine(solutionFolder, "Pkg.slnx")
@@ -83,7 +84,7 @@ public sealed class PackageBuilderTests : IDisposable
 
         // Assert
         Assert.True(result);
-        Assert.Equal([$"{Path.Combine(_outputFolder, "*.nupkg")} http://127.0.0.1:0/v3/index.json key"],
+        Assert.Equal([$"{Path.Combine(_outputFolder, "*.nupkg")} http://127.0.0.1:0/v3/index.json {ApiKey}"],
             commands.Pushes);
         Assert.Equal([$"Pkg.A.{commands.PackageVersion}.nupkg", $"Pkg.B.{commands.PackageVersion}.nupkg"],
             commands.FilesAtPush);
@@ -126,6 +127,27 @@ public sealed class PackageBuilderTests : IDisposable
         Assert.Contains($"No packages of project {_projectName} were created", ConsoleText(), StringComparison.Ordinal);
     }
 
+    //the key reaches only the push; the failure that the builder writes names the project
+    [Fact]
+    public void BuildAndUploadPackage_WhenTheUploadFails_WritesTheFailureWithoutTheApiKey()
+    {
+        // Arrange
+        var commands = new FakePackageBuildCommands(new FakePackage("Pkg.A"))
+        {
+            PushResult = Result.Failure(Error.Failure("Fake", "push failed"))
+        };
+
+        // Act
+        bool result = CreateSut(commands).BuildAndUploadPackage();
+
+        // Assert
+        Assert.False(result);
+        Assert.Equal([$"{Path.Combine(_outputFolder, "*.nupkg")} http://127.0.0.1:0/v3/index.json {ApiKey}"],
+            commands.Pushes);
+        Assert.Contains($"Cannot push package for project {_projectName}", ConsoleText(), StringComparison.Ordinal);
+        Assert.DoesNotContain(ApiKey, ConsoleText(), StringComparison.Ordinal);
+    }
+
     private PackageBuilder CreateSut(IPackageBuildCommands commands)
     {
         return new PackageBuilder(new Mock<ILogger>().Object, _parametersManager.Object, _projectName, commands);
@@ -163,6 +185,7 @@ public sealed class PackageBuilderTests : IDisposable
         public string? PackageVersion { get; private set; }
         public List<string> Pushes { get; } = [];
         public List<string> FilesAtPush { get; } = [];
+        public Result PushResult { get; init; } = Result.Success();
 
         public Result Pack(string solutionFileName, string outputFolderPath, string packageVersion)
         {
@@ -182,7 +205,7 @@ public sealed class PackageBuilderTests : IDisposable
             FilesAtPush.AddRange(Directory
                 .GetFiles(Path.GetDirectoryName(nupkgPath) ?? string.Empty, Path.GetFileName(nupkgPath))
                 .Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal));
-            return Result.Success();
+            return PushResult;
         }
 
         //a nupkg with its nuspec at the root, as dotnet pack writes it

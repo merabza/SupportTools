@@ -6,10 +6,12 @@ using SystemTools.SharedKernel;
 namespace SupportTools.Tests;
 
 //runs no process: records every command of DotnetProcessor with its flags and answers with Result (a command without
-//output) or Output (a command with output); OnRun runs with the arguments before the answer, e.g. to write a build log
+//output) or Output (a command with output); OnRun runs with the arguments before the answer, e.g. to write a build log.
+//A command that gets environment variables (nuget push) goes to EnvironmentRuns
 internal sealed class FakeDotnetRunner
 {
     public List<FakeDotnetRun> Runs { get; } = [];
+    public List<FakeDotnetEnvironmentRun> EnvironmentRuns { get; } = [];
     public Result Result { get; set; } = Result.Success();
     public Result<(string, int)> Output { get; set; } = Result.Success((string.Empty, 0));
     public Action<string>? OnRun { get; set; }
@@ -27,6 +29,15 @@ internal sealed class FakeDotnetRunner
     {
         Record(new FakeDotnetRun(useConsole, logger, programFileName, arguments, allowExitCodes, useErrorLine, null));
         return Output;
+    }
+
+    public Result RunProcessWithEnvironment(bool useConsole, ILogger? logger, string programFileName,
+        string arguments, IReadOnlyDictionary<string, string> environmentVariables)
+    {
+        EnvironmentRuns.Add(new FakeDotnetEnvironmentRun(useConsole, logger, programFileName, arguments,
+            environmentVariables));
+        OnRun?.Invoke(arguments);
+        return Result;
     }
 
     private void Record(FakeDotnetRun run)

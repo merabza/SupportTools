@@ -12,27 +12,30 @@ namespace LibDotnetWork;
 public sealed class DotnetProcessor
 {
     private const string Dotnet = "dotnet";
+    private const string NugetApiKeyVariableName = "NUGET_API_KEY";
     private const string WarningCountSuffix = " Warning(s)";
     private const string ErrorCountSuffix = " Error(s)";
     private readonly ILogger? _logger;
     private readonly RunProcessFunc _runProcess;
+    private readonly RunProcessWithEnvironmentFunc _runProcessWithEnvironment;
     private readonly RunProcessWithOutputFunc _runProcessWithOutput;
     private readonly bool _useConsole;
 
     public DotnetProcessor(ILogger? logger, bool useConsole) : this(logger, useConsole, StShared.RunProcess,
-        StShared.RunProcessWithOutput)
+        StShared.RunProcessWithOutput, EnvironmentProcessRunner.RunProcess)
     {
     }
 
     //პროცესების გაშვება პარამეტრადაა გამოტანილი, რომ ტესტებმა dotnet არ გაუშვან
     // ReSharper disable once ConvertToPrimaryConstructor
     internal DotnetProcessor(ILogger? logger, bool useConsole, RunProcessFunc runProcess,
-        RunProcessWithOutputFunc runProcessWithOutput)
+        RunProcessWithOutputFunc runProcessWithOutput, RunProcessWithEnvironmentFunc runProcessWithEnvironment)
     {
         _logger = logger;
         _useConsole = useConsole;
         _runProcess = runProcess;
         _runProcessWithOutput = runProcessWithOutput;
+        _runProcessWithEnvironment = runProcessWithEnvironment;
     }
 
     public Result PublishRelease(string runtime, string outputFolderPath, string mainProjectFileName,
@@ -216,10 +219,17 @@ public sealed class DotnetProcessor
             $"pack {projectFileName} --configuration Release --output {outputFolderPath} -p:PackageVersion={packageVersion}");
     }
 
+    //API key-ი არგუმენტად არ გადაეცემა: გაშვებული ბრძანება არგუმენტებით კონსოლსა და ლოგში იწერება და წარუმატებლობისას
+    //შეცდომის ხაზშიც მეორდება, ამიტომ --api-key-ით key-ი ყოველი ატვირთვისას ლოგის ფაილებში ხვდებოდა. dotnet nuget push
+    //მას NUGET_API_KEY გარემოს ცვლადიდან კითხულობს (NuGet 7.6-დან, .NET SDK 10.0.300; --api-key-ის შემდეგ და
+    //NuGet.Config-ის apikeys-მდე), რომელსაც მხოლოდ გაშვებული პროცესი იღებს. ცარიელი key-ისას ცვლადი არ ეძლევა
     public Result NugetPush(string nupkgPath, string source, string? apiKey)
     {
-        return _runProcess(_useConsole, _logger, Dotnet,
-            $"nuget push {nupkgPath} --source {source} --skip-duplicate{(string.IsNullOrWhiteSpace(apiKey) ? string.Empty : $" --api-key {apiKey}")}");
+        return _runProcessWithEnvironment(_useConsole, _logger, Dotnet,
+            $"nuget push {nupkgPath} --source {source} --skip-duplicate",
+            string.IsNullOrWhiteSpace(apiKey)
+                ? new Dictionary<string, string>()
+                : new Dictionary<string, string> { [NugetApiKeyVariableName] = apiKey });
     }
 
     public Result<(string, int)> SearchTool(string toolName)

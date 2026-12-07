@@ -97,18 +97,6 @@ public sealed class DotnetProcessorTests
                 "pack", x => x.Pack("Lib.csproj", @"C:\Packages", "1.0.5"),
                 @"pack Lib.csproj --configuration Release --output C:\Packages -p:PackageVersion=1.0.5"
             },
-            {
-                "push", x => x.NugetPush("Lib.1.0.5.nupkg", "https://feed/v3/index.json", null),
-                "nuget push Lib.1.0.5.nupkg --source https://feed/v3/index.json --skip-duplicate"
-            },
-            {
-                "push with a blank key", x => x.NugetPush("Lib.1.0.5.nupkg", "https://feed/v3/index.json", " "),
-                "nuget push Lib.1.0.5.nupkg --source https://feed/v3/index.json --skip-duplicate"
-            },
-            {
-                "push with a key", x => x.NugetPush("Lib.1.0.5.nupkg", "https://feed/v3/index.json", "key1"),
-                "nuget push Lib.1.0.5.nupkg --source https://feed/v3/index.json --skip-duplicate --api-key key1"
-            },
             { "install tool", x => x.InstallTool("dotnet-ef"), "tool install --global dotnet-ef" },
             { "install tool with no version", x => x.InstallTool("dotnet-ef", ""), "tool install --global dotnet-ef" },
             {
@@ -228,6 +216,45 @@ public sealed class DotnetProcessorTests
         Assert.Equal(new FakeDotnetRun(false, _logger, "dotnet", expectedArguments, null, true, Timeout.Infinite),
             Assert.Single(_runner.Runs));
         Assert.Same(_runner.Result, result);
+    }
+
+    //the arguments reach the console, the log and the error line of a failed run, so the key is never one of them:
+    //dotnet nuget push reads it from NUGET_API_KEY, which only the started process gets
+    [Fact]
+    public void NugetPush_WhenThereIsAKey_GivesItToThePushOnlyThroughTheEnvironment()
+    {
+        // Arrange
+        _runner.Result = Result.Failure(Error.Failure("Fake", "push"));
+
+        // Act
+        Result result = CreateSut().NugetPush("Lib.1.0.5.nupkg", "https://feed/v3/index.json", "fake-api-key-1");
+
+        // Assert
+        FakeDotnetEnvironmentRun run = Assert.Single(_runner.EnvironmentRuns);
+        Assert.False(run.UseConsole);
+        Assert.Same(_logger, run.Logger);
+        Assert.Equal("dotnet", run.ProgramFileName);
+        Assert.Equal("nuget push Lib.1.0.5.nupkg --source https://feed/v3/index.json --skip-duplicate", run.Arguments);
+        Assert.Equal(new Dictionary<string, string> { ["NUGET_API_KEY"] = "fake-api-key-1" },
+            run.EnvironmentVariables);
+        Assert.Empty(_runner.Runs);
+        Assert.Same(_runner.Result, result);
+    }
+
+    //without a key the push gets no variable, as it got no --api-key before
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void NugetPush_WhenTheKeyIsEmpty_GivesNoVariable(string? apiKey)
+    {
+        // Act
+        CreateSut().NugetPush("Lib.1.0.5.nupkg", "https://feed/v3/index.json", apiKey);
+
+        // Assert
+        FakeDotnetEnvironmentRun run = Assert.Single(_runner.EnvironmentRuns);
+        Assert.Equal("nuget push Lib.1.0.5.nupkg --source https://feed/v3/index.json --skip-duplicate", run.Arguments);
+        Assert.Empty(run.EnvironmentVariables);
     }
 
     [Fact]
@@ -430,6 +457,7 @@ public sealed class DotnetProcessorTests
 
     private DotnetProcessor CreateSut()
     {
-        return new DotnetProcessor(_logger, false, _runner.RunProcess, _runner.RunProcessWithOutput);
+        return new DotnetProcessor(_logger, false, _runner.RunProcess, _runner.RunProcessWithOutput,
+            _runner.RunProcessWithEnvironment);
     }
 }
