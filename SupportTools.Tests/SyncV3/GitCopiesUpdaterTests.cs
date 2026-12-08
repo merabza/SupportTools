@@ -53,8 +53,8 @@ public sealed class GitCopiesUpdaterTests : IDisposable
         GitTestRepositories.DeleteFolder(_tempFolder);
     }
 
-    //the copy is at the head that the work already knows: it is not fetched, although the remote moved on, and the
-    //server is not asked
+    //the copy is at the head that the work already knows: it is not fetched, although the remote moved on, the server
+    //is not asked, and its tracking ref, which is current, is not written either
     [Fact]
     public async Task Update_WhenTheCopyIsAtTheKnownHead_LeavesItWithoutARequestToTheGitServer()
     {
@@ -64,15 +64,36 @@ public sealed class GitCopiesUpdaterTests : IDisposable
         string knownCommit = Head(copy);
         _remoteHeads.Remember("Lib", new GitHead("main", knownCommit));
         PushNewCommit("Lib");
+        var console = new FakeProgressConsole(400, 30);
 
         // Act
-        IReadOnlyList<GitCopyUpdate> updates = await CreateSut().Update([new GitCopy("Lib", copy)]);
+        IReadOnlyList<GitCopyUpdate> updates = await CreateSut(console).Update([new GitCopy("Lib", copy)]);
 
         // Assert
         Assert.Equal([new GitCopyUpdate(new GitCopy("Lib", copy), EGitCopyUpdateKind.AtRemoteHead, null)], updates);
         Assert.Equal(knownCommit, Head(copy));
         Assert.Equal(knownCommit, TrackingRef(copy));
         Assert.Empty(_server.Requests);
+        Assert.DoesNotContain(console.Writes, x => x.Text.StartsWith("Lib  update tracking ref", StringComparison.Ordinal));
+    }
+
+    //a server head without a branch is not used: the copy is fetched, and the head that fetch saw becomes the known one
+    [Fact]
+    public async Task Update_WhenTheServerHeadHasNoBranch_TakesTheHeadOfTheFetch()
+    {
+        // Arrange
+        UseServer();
+        string copy = Clone("App", "Lib");
+        RespondHeads(("Lib", null, Head(copy)));
+        string pushedCommit = PushNewCommit("Lib");
+
+        // Act
+        IReadOnlyList<GitCopyUpdate> updates = await CreateSut().Update([new GitCopy("Lib", copy)]);
+
+        // Assert
+        Assert.Equal(EGitCopyUpdateKind.Pulled, Assert.Single(updates).Kind);
+        Assert.True(_remoteHeads.TryGet("Lib", out GitHead? head));
+        Assert.Equal(new GitHead("main", pushedCommit), head);
     }
 
     //the run pushed the git after the copy was cloned: the copy fetches and fast-forwards to the known head
@@ -306,18 +327,21 @@ public sealed class GitCopiesUpdaterTests : IDisposable
         Assert.True(console.CursorVisible);
     }
 
+    //no request and not even an empty board
     [Fact]
     public async Task Update_WhenThereAreNoCopies_DoesNothing()
     {
         // Arrange
         UseServer();
+        var console = new FakeProgressConsole(400, 30);
 
         // Act
-        IReadOnlyList<GitCopyUpdate> updates = await CreateSut().Update([]);
+        IReadOnlyList<GitCopyUpdate> updates = await CreateSut(console).Update([]);
 
         // Assert
         Assert.Empty(updates);
         Assert.Empty(_server.Requests);
+        Assert.Empty(console.Writes);
     }
 
     //the logger reaches the updater only when the git work is logged, like the logger of the V3 sync
