@@ -48,7 +48,8 @@ public sealed class ServerInfoCruder : ParCruder<ServerInfoModel>
             //სიაში (None)-იც არის, რომელიც მნიშვნელობას ასუფთავებს
             FieldEditors.Add(new ApiClientNameFieldEditor(nameof(ServerInfoModel.WebAgentNameForCheck), logger,
                 httpClientFactory, ParametersManager, true));
-            FieldEditors.Add(new IntFieldEditor(nameof(ServerInfoModel.ServerSidePort)));
+            //ახალი პორტის შეყვანისას App Settings Json Source File-ის Kestrel-ის პორტის შეცვლასაც გვთავაზობს
+            FieldEditors.Add(new ServerSidePortFieldEditor(nameof(ServerInfoModel.ServerSidePort)));
             FieldEditors.Add(new TextFieldEditor(nameof(ServerInfoModel.ApiVersionId)));
             FieldEditors.Add(new TextFieldEditor(nameof(ServerInfoModel.ServiceUserName)));
         }

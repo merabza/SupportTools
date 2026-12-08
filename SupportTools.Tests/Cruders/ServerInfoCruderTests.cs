@@ -11,6 +11,7 @@ using Moq;
 using ParametersManagement.LibParameters;
 using SupportTools.CliMenuCommands;
 using SupportTools.Cruders;
+using SupportTools.FieldEditors;
 using SupportTools.Tests.Registry.Mappers;
 using SupportToolsData;
 using SupportToolsData.Models;
@@ -94,6 +95,21 @@ public sealed class ServerInfoCruderTests
 
         // Assert
         Assert.Equal(expected, fieldEditors.Select(x => x.PropertyName));
+    }
+
+    //the port editor also offers the new port to the Kestrel endpoint of the App Settings Json Source File
+    [Fact]
+    public void Create_WhenProjectIsService_EditsServerSidePortWithItsOwnEditor()
+    {
+        // Arrange
+        _parameters.Projects[ProjectTestData.Name] = new ProjectModel { ProjectType = EProjectType.IsService };
+
+        // Act
+        List<FieldEditor> fieldEditors = CliMenuTestAccess.GetFieldEditors(CreateSut());
+
+        // Assert
+        Assert.IsType<ServerSidePortFieldEditor>(Assert.Single(fieldEditors,
+            x => x.PropertyName == nameof(ServerInfoModel.ServerSidePort)));
     }
 
     //the check agent can be cleared, so its editor offers the (None) choice, like the web agents of a server

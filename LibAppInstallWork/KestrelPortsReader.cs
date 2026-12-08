@@ -17,18 +17,23 @@ public static partial class KestrelPortsReader
     //პორტის გარეშე მისამართი გამოტოვებულია
     public static List<int> Read(string appSettingsJson)
     {
-        JObject appSettings = JObject.Parse(appSettingsJson);
+        return
+        [
+            .. GetEndpointUrls(JObject.Parse(appSettingsJson)).Select(url => FindPort(url.Value<string>())?.Port)
+                .OfType<int>().Distinct()
+        ];
+    }
+
+    //Kestrel:Endpoints:<სახელი>:Url-ების სტრიქონული მნიშვნელობები. KestrelPortChanger პორტს იმავე Url-ებში ცვლის
+    internal static IEnumerable<JValue> GetEndpointUrls(JObject appSettings)
+    {
         if (appSettings["Kestrel"]?["Endpoints"] is not JObject endpoints)
         {
             return [];
         }
 
-        return
-        [
-            .. endpoints.Properties().Select(p => p.Value is JObject endpoint ? endpoint["Url"] : null)
-                .Select(url => url?.Type == JTokenType.String ? GetPort(url.Value<string>()) : null).OfType<int>()
-                .Distinct()
-        ];
+        return endpoints.Properties().Select(p => p.Value is JObject endpoint ? endpoint["Url"] : null)
+            .OfType<JValue>().Where(url => url.Type == JTokenType.String);
     }
 
     //პორტები appsettings ფაილიდან. ფაილი თუ არ არის მითითებული, არ არსებობს ან json არ არის, აბრუნებს null-ს და
@@ -96,7 +101,9 @@ public static partial class KestrelPortsReader
         return null;
     }
 
-    private static int? GetPort(string? url)
+    //Url-ის პორტი და მისი ციფრების ადგილი Url-ში, ან null, თუ Url-ს გამოსაყენებელი პორტი არ აქვს. თავსა და ბოლოში
+    //გამოტოვებები მისამართს არ ეკუთვნის, ციფრების ადგილი კი თავდაპირველ Url-შია
+    internal static (int Port, int Index, int Length)? FindPort(string? url)
     {
         if (url is null)
         {
@@ -104,11 +111,15 @@ public static partial class KestrelPortsReader
         }
 
         Match match = UrlPortRegex().Match(url.Trim());
-        return match.Success &&
-               int.TryParse(match.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int port) &&
-               port is > 0 and <= 65535
-            ? port
-            : null;
+        Group digits = match.Groups[1];
+        if (!match.Success ||
+            !int.TryParse(digits.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int port) ||
+            port is <= 0 or > 65535)
+        {
+            return null;
+        }
+
+        return (port, url.Length - url.TrimStart().Length + digits.Index, digits.Length);
     }
 
     //scheme://host:port[/path], host შეიძლება იყოს *, + ან [IPv6]
