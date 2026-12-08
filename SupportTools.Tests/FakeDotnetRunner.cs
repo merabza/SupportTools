@@ -31,8 +31,8 @@ internal sealed class FakeDotnetRunner
         return Output;
     }
 
-    public Result RunProcessWithEnvironment(bool useConsole, ILogger? logger, string programFileName,
-        string arguments, IReadOnlyDictionary<string, string> environmentVariables)
+    public Result RunProcessWithEnvironment(bool useConsole, ILogger? logger, string programFileName, string arguments,
+        IReadOnlyDictionary<string, string> environmentVariables)
     {
         EnvironmentRuns.Add(new FakeDotnetEnvironmentRun(useConsole, logger, programFileName, arguments,
             environmentVariables));

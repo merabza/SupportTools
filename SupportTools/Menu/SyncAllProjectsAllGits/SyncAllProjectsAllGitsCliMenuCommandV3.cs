@@ -45,8 +45,7 @@ public sealed class SyncAllProjectsAllGitsCliMenuCommandV3 : CliMenuCommand
 
         //master-ზე არმდგარი რეპოზიტორიები სინქრონიზაციამდე ჩანს და პროცესი მხოლოდ თანხმობით გრძელდება (მომხმარებლის არჩევანი)
         var syncMultipleProjectsGitsToolAction = SyncMultipleProjectsGitsToolActionV3.Create(_logger,
-            _httpClientFactory, _parametersManager, null, null, includeRemoteProjects,
-            askWhenNotOnMaster: true);
+            _httpClientFactory, _parametersManager, null, null, includeRemoteProjects, askWhenNotOnMaster: true);
         return await syncMultipleProjectsGitsToolAction.Run(cancellationToken);
     }
 }

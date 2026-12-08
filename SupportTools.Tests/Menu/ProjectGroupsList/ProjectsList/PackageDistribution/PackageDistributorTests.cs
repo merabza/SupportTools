@@ -755,8 +755,7 @@ public sealed class PackageDistributorTests : IDisposable
         Assert.True(result);
         string packagesProps = ReadPackagesProps();
         Assert.Contains("""<PackageVersion Version="1.0.0" />""", packagesProps, StringComparison.Ordinal);
-        Assert.Contains("""<PackageVersion Include=" " Version="1.0.0" />""", packagesProps,
-            StringComparison.Ordinal);
+        Assert.Contains("""<PackageVersion Include=" " Version="1.0.0" />""", packagesProps, StringComparison.Ordinal);
         Assert.Contains("""<PackageVersion Include="Lib.A" Version="1.0.3" />""", packagesProps,
             StringComparison.Ordinal);
     }
@@ -947,7 +946,9 @@ public sealed class PackageDistributorTests : IDisposable
 
         _parameters.Gits[name] = new GitDataModel
         {
-            GitProjectAddress = $"git@github.com:x/{name}.git", GitProjectFolderName = name, GitIgnorePatternName = "CSharp"
+            GitProjectAddress = $"git@github.com:x/{name}.git",
+            GitProjectFolderName = name,
+            GitIgnorePatternName = "CSharp"
         };
         _parameters.Projects[name] = new ProjectModel
         {
@@ -995,8 +996,9 @@ public sealed class PackageDistributorTests : IDisposable
     {
         string projectFile = Path.Combine(_mainRepoFolder, "App.csproj");
         IEnumerable<string> entries = references.Select(x => $"    <ProjectReference Include=\"{x}\" />");
-        File.WriteAllText(projectFile, string.Join(Environment.NewLine,
-            ["<Project Sdk=\"Microsoft.NET.Sdk\">", "  <ItemGroup>", .. entries, "  </ItemGroup>", "</Project>"]));
+        File.WriteAllText(projectFile,
+            string.Join(Environment.NewLine,
+                ["<Project Sdk=\"Microsoft.NET.Sdk\">", "  <ItemGroup>", .. entries, "  </ItemGroup>", "</Project>"]));
         return projectFile;
     }
 

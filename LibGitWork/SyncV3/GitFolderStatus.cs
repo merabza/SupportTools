@@ -75,8 +75,7 @@ internal sealed record GitFolderStatus(
 
         var status = new GitFolderStatus(headCommit, upstreamBranch, trackingRefDiffers, hasChanges)
         {
-            BranchWithoutUpstream = hasUpstream ? null : branchName,
-            BranchName = branchName
+            BranchWithoutUpstream = hasUpstream ? null : branchName, BranchName = branchName
         };
         //კონფლიქტების გარეშე სია ნაგულისხმევი ცარიელი მასივი რჩება, რომ ჩანაწერების შედარება (Equals) არ შეიცვალოს
         return unmergedFiles.Count == 0 ? status : status with { UnmergedFiles = unmergedFiles };

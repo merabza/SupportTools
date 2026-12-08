@@ -235,8 +235,7 @@ public sealed class DotnetProcessorTests
         Assert.Same(_logger, run.Logger);
         Assert.Equal("dotnet", run.ProgramFileName);
         Assert.Equal("nuget push Lib.1.0.5.nupkg --source https://feed/v3/index.json --skip-duplicate", run.Arguments);
-        Assert.Equal(new Dictionary<string, string> { ["NUGET_API_KEY"] = "fake-api-key-1" },
-            run.EnvironmentVariables);
+        Assert.Equal(new Dictionary<string, string> { ["NUGET_API_KEY"] = "fake-api-key-1" }, run.EnvironmentVariables);
         Assert.Empty(_runner.Runs);
         Assert.Same(_runner.Result, result);
     }

@@ -61,9 +61,9 @@ public sealed class SyncMultipleProjectsGitsToolActionV3 : ToolAction
     // ReSharper disable once ConvertToPrimaryConstructor
     internal SyncMultipleProjectsGitsToolActionV3(ILogger? logger, IHttpClientFactory? httpClientFactory,
         SupportToolsParameters parameters, SyncMultipleProjectsGitsParametersV2 syncParameters, string? useMessage,
-        Func<string, string?, string> inputText, Func<string, bool, bool> inputBool,
-        IProgressConsole? progressConsole, string? requiredBranchName = null,
-        GitRemoteHeads? learnedHeads = null) : base(logger, ActionName, null, null, true)
+        Func<string, string?, string> inputText, Func<string, bool, bool> inputBool, IProgressConsole? progressConsole,
+        string? requiredBranchName = null, GitRemoteHeads? learnedHeads = null) : base(logger, ActionName, null, null,
+        true)
     {
         _logger = logger;
         _httpClientFactory = httpClientFactory;
@@ -334,8 +334,9 @@ public sealed class SyncMultipleProjectsGitsToolActionV3 : ToolAction
             return true;
         }
 
-        StShared.WriteWarningLine(string.Create(CultureInfo.InvariantCulture,
-            $"{offBranchFolders.Count} folders are not on the {_requiredBranchName} branch:"), true, _logger);
+        StShared.WriteWarningLine(
+            string.Create(CultureInfo.InvariantCulture,
+                $"{offBranchFolders.Count} folders are not on the {_requiredBranchName} branch:"), true, _logger);
         foreach ((GitSyncFolder folder, string? branchName) in offBranchFolders)
         {
             StShared.WriteWarningLine(

@@ -65,26 +65,23 @@ public sealed class GitCopiesUpdater
 
         var updates = new GitCopyUpdate[copies.Count];
         int doneCount = 0;
-        using (var board = new ParallelProgressBoard(_progressConsole))
-        {
-            board.SetHeader(Header(copies.Count, 0));
-            Parallel.For(0, copies.Count,
-                new ParallelOptions
+        using var board = new ParallelProgressBoard(_progressConsole);
+        board.SetHeader(Header(copies.Count, 0));
+        Parallel.For(0, copies.Count,
+            new ParallelOptions
+            {
+                MaxDegreeOfParallelism = SyncMultipleProjectsGitsToolActionV3.MaxParallelism,
+                CancellationToken = cancellationToken
+            }, i =>
+            {
+                GitCopy copy = copies[i];
+                using (ProgressBoardLine line = board.StartLine($"{copy.GitName}  check  {copy.FolderPath}"))
                 {
-                    MaxDegreeOfParallelism = SyncMultipleProjectsGitsToolActionV3.MaxParallelism,
-                    CancellationToken = cancellationToken
-                }, i =>
-                {
-                    GitCopy copy = copies[i];
-                    using (ProgressBoardLine line = board.StartLine($"{copy.GitName}  check  {copy.FolderPath}"))
-                    {
-                        updates[i] = UpdateCopy(copy,
-                            step => line.SetText($"{copy.GitName}  {step}  {copy.FolderPath}"));
-                    }
+                    updates[i] = UpdateCopy(copy, step => line.SetText($"{copy.GitName}  {step}  {copy.FolderPath}"));
+                }
 
-                    board.SetHeader(Header(copies.Count, Interlocked.Increment(ref doneCount)));
-                });
-        }
+                board.SetHeader(Header(copies.Count, Interlocked.Increment(ref doneCount)));
+            });
 
         return updates;
     }
@@ -222,8 +219,7 @@ public sealed class GitCopiesUpdater
         }
 
         reportStep("update tracking ref");
-        Result updateResult =
-            _commands.UpdateTrackingRef(copy.FolderPath, knownHead.BranchName, knownHead.CommitId);
+        Result updateResult = _commands.UpdateTrackingRef(copy.FolderPath, knownHead.BranchName, knownHead.CommitId);
         return updateResult.IsFailure
             ? Failed(copy, updateResult.Error.Description)
             : new GitCopyUpdate(copy, EGitCopyUpdateKind.AtRemoteHead, null);

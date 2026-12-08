@@ -25,8 +25,8 @@ namespace SupportTools.Tests.Menu.DistributeAllPackages;
 [Collection(ConsoleCaptureCollection.Name)]
 public sealed class PackageDistributionStepsRemoteHeadsTests : IDisposable
 {
-    private readonly string _copyFolder;
     private readonly StringWriter _consoleOutput = new(CultureInfo.InvariantCulture);
+    private readonly string _copyFolder;
     private readonly TextWriter _originalConsoleOutput;
     private readonly SupportToolsParameters _parameters = new();
     private readonly string _remote;
@@ -58,7 +58,9 @@ public sealed class PackageDistributionStepsRemoteHeadsTests : IDisposable
         };
         _parameters.Gits["App"] = new GitDataModel
         {
-            GitProjectAddress = "git@github.com:x/App.git", GitProjectFolderName = "App", GitIgnorePatternName = "CSharp"
+            GitProjectAddress = "git@github.com:x/App.git",
+            GitProjectFolderName = "App",
+            GitIgnorePatternName = "CSharp"
         };
         _parameters.Projects["Lib"] = new ProjectModel
         {

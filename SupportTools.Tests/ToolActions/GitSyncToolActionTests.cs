@@ -45,8 +45,7 @@ public sealed class GitSyncToolActionTests : IDisposable
     {
         // Arrange
         string folder = Clone(Path.Combine(_gitsFolder, GitFolderName));
-        GitTestRepositories.StopPullOnConflict(folder, Clone(Path.Combine(_tempFolder, "Other")), "Readme.txt",
-            false);
+        GitTestRepositories.StopPullOnConflict(folder, Clone(Path.Combine(_tempFolder, "Other")), "Readme.txt", false);
         File.WriteAllText(Path.Combine(folder, "New.txt"), "new");
         GitSyncToolAction sut = CreateSut();
 

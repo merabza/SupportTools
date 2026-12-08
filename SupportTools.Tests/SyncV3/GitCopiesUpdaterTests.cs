@@ -74,7 +74,8 @@ public sealed class GitCopiesUpdaterTests : IDisposable
         Assert.Equal(knownCommit, Head(copy));
         Assert.Equal(knownCommit, TrackingRef(copy));
         Assert.Empty(_server.Requests);
-        Assert.DoesNotContain(console.Writes, x => x.Text.StartsWith("Lib  update tracking ref", StringComparison.Ordinal));
+        Assert.DoesNotContain(console.Writes,
+            x => x.Text.StartsWith("Lib  update tracking ref", StringComparison.Ordinal));
     }
 
     //a server head without a branch is not used: the copy is fetched, and the head that fetch saw becomes the known one
@@ -154,7 +155,8 @@ public sealed class GitCopiesUpdaterTests : IDisposable
         Assert.Equal(pushedCommit, Head(appCopy));
         Assert.Equal(pushedCommit, TrackingRef(toolCopy));
         Assert.Single(ConsoleLines(),
-            x => x.Contains("SupportToolsServerWebApiClientName is not specified: the copies of Lib are checked with fetch",
+            x => x.Contains(
+                "SupportToolsServerWebApiClientName is not specified: the copies of Lib are checked with fetch",
                 StringComparison.Ordinal));
     }
 
@@ -436,7 +438,8 @@ public sealed class GitCopiesUpdaterTests : IDisposable
 
         // Assert
         Assert.Single(ConsoleLines(),
-            x => x.Contains("SupportToolsServerWebApiClientName is not specified: the copies of Lib, Ext are checked with fetch",
+            x => x.Contains(
+                "SupportToolsServerWebApiClientName is not specified: the copies of Lib, Ext are checked with fetch",
                 StringComparison.Ordinal));
     }
 

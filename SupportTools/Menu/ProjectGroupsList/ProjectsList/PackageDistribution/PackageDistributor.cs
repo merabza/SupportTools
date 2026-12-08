@@ -356,9 +356,8 @@ public sealed class PackageDistributor
             return true;
         }
 
-        IReadOnlyList<GitCopyUpdate> updates =
-            await GitCopiesUpdater.Create(_logger, _httpClientFactory, parameters, _remoteHeads)
-                .Update(copies, cancellationToken);
+        IReadOnlyList<GitCopyUpdate> updates = await GitCopiesUpdater
+            .Create(_logger, _httpClientFactory, parameters, _remoteHeads).Update(copies, cancellationToken);
         foreach (GitCopyUpdate update in updates)
         {
             string packageRepoPath = update.Copy.FolderPath;
@@ -382,8 +381,9 @@ public sealed class PackageDistributor
         }
 
         int failedCount = updates.Count(x => x.Kind == EGitCopyUpdateKind.Failed);
-        StShared.ConsoleWriteInformationLine(_logger, true, string.Create(CultureInfo.InvariantCulture,
-            $"Checked {updates.Count} package repository copies of {consumerProjectName}: {updates.Count(x => x.Kind == EGitCopyUpdateKind.AtRemoteHead)} without a request to the git server, {updates.Count(x => x.Kind is EGitCopyUpdateKind.Fetched or EGitCopyUpdateKind.Pulled)} fetched, {updates.Count(x => x.Kind == EGitCopyUpdateKind.Pulled)} pulled, {updates.Count(x => x.Kind == EGitCopyUpdateKind.HasChanges)} with local changes, {failedCount} failed"));
+        StShared.ConsoleWriteInformationLine(_logger, true,
+            string.Create(CultureInfo.InvariantCulture,
+                $"Checked {updates.Count} package repository copies of {consumerProjectName}: {updates.Count(x => x.Kind == EGitCopyUpdateKind.AtRemoteHead)} without a request to the git server, {updates.Count(x => x.Kind is EGitCopyUpdateKind.Fetched or EGitCopyUpdateKind.Pulled)} fetched, {updates.Count(x => x.Kind == EGitCopyUpdateKind.Pulled)} pulled, {updates.Count(x => x.Kind == EGitCopyUpdateKind.HasChanges)} with local changes, {failedCount} failed"));
         return failedCount == 0;
     }
 
