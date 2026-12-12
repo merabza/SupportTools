@@ -48,6 +48,12 @@ public sealed class ServiceUpdaterToolCommand : ToolCommand
             return false;
         }
 
+        if (!LocalServiceInstallRightsChecker.HasRequiredRights(ProgramServiceUpdaterParameters.InstallerBaseParameters,
+                projectName))
+        {
+            return false;
+        }
+
         //OpenPort-ის ჩართვისას გასახსნელი პორტები; შეცდომა პაკეტის აგებამდე ჩანს
         List<int>? portsToOpen = KestrelPortsReader.GetPortsToOpen(
             ProgramServiceUpdaterParameters.ProgramPublisherParameters.ServerInfo, projectName);
