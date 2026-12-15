@@ -79,6 +79,35 @@ public sealed class HtmlUpdaterToolCommandTests : IDisposable
         Assert.Empty(Directory.GetFiles(_environment.Parameters.PublisherWorkFolder!, "*.zip"));
     }
 
+    //the local copies of the server's stats and awstats are stale: they are left out of the archive and stay here
+    [Fact]
+    public async Task Run_LeavesServerGeneratedFoldersOutOfTheArchive()
+    {
+        // Arrange
+        Directory.CreateDirectory(Path.Combine(_publicHtmlFolder, "stats"));
+        await File.WriteAllTextAsync(Path.Combine(_publicHtmlFolder, "stats", "webalizer.hist"), "stale");
+        Directory.CreateDirectory(Path.Combine(_publicHtmlFolder, "awstats"));
+        await File.WriteAllTextAsync(Path.Combine(_publicHtmlFolder, "awstats", "index.html"), "stale");
+        _environment.WebAgent.Respond(UpdateHtmlPath, () => (HttpStatusCode.OK, string.Empty));
+        HtmlUpdaterToolCommand sut = await CreateSut();
+
+        // Act
+        bool result = await sut.Run();
+
+        // Assert
+        Assert.True(result);
+        string archive = Assert.Single(Directory.GetFiles(_environment.ExchangeFolder,
+            $"{UpdaterTestEnvironment.ServerName}-{UpdaterTestEnvironment.EnvironmentName}-{UpdaterTestEnvironment.ProjectName}-html-*.zip"));
+        await using (ZipArchive zip = await ZipFile.OpenReadAsync(archive))
+        {
+            Assert.Equal(["images/logo.png", "index.html"],
+                zip.Entries.Select(x => x.FullName).Order(StringComparer.Ordinal));
+        }
+
+        Assert.Equal("stale", await File.ReadAllTextAsync(Path.Combine(_publicHtmlFolder, "stats", "webalizer.hist")));
+        Assert.Equal("stale", await File.ReadAllTextAsync(Path.Combine(_publicHtmlFolder, "awstats", "index.html")));
+    }
+
     [Fact]
     public async Task Run_WhenTheWebAgentFails_ReturnsFalse()
     {

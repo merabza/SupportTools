@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Globalization;
 using System.IO;
-using System.IO.Compression;
 using System.Threading;
 using System.Threading.Tasks;
 using LibAppInstallWork.ToolCommands.HtmlUpdater;
@@ -9,11 +8,13 @@ using Microsoft.Extensions.Logging;
 using SystemTools.BackgroundTasks;
 using SystemTools.SystemToolsShared;
 using ToolsManagement.FileManagersMain;
+using ToolsManagement.Installer.Html;
 
 namespace LibAppInstallWork.ToolActions;
 
-//Update Html-ის პირველი ნაწილი: public_html ფოლდერის შიგთავსი zip-დება
-//{ServerName}-{EnvironmentName}-{ProjectName}-html-{date}{ext} სახელით და გაცვლის ფაილსაცავში იტვირთება.
+//Update Html-ის პირველი ნაწილი: public_html ფოლდერის შიგთავსი, სერვერის მიერ შექმნილი stats და awstats ფოლდერების
+//ძველი ლოკალური ასლების გარეშე, zip-დება {ServerName}-{EnvironmentName}-{ProjectName}-html-{date}{ext} სახელით და
+//გაცვლის ფაილსაცავში იტვირთება.
 //ზედმეტი ძველი არქივები ფაილსაცავშიც და ლოკალურადაც SmartSchema-ებით იშლება.
 //Download Html იმავე გზით ინახავს ლოკალური public_html-ის სარეზერვო ასლს, თავისი prefix-ით
 public sealed class CreateHtmlArchiveAndUpload : ToolAction
@@ -52,8 +53,7 @@ public sealed class CreateHtmlArchiveAndUpload : ToolAction
         }
 
         File.Delete(zipFileFullName);
-        await ZipFile.CreateFromDirectoryAsync(_parameters.PublicHtmlFolder, zipFileFullName, CompressionLevel.Optimal,
-            false, cancellationToken);
+        await HtmlFolderArchive.Create(_parameters.PublicHtmlFolder, zipFileFullName, cancellationToken);
 
         FileManager? exchangeFileManager =
             FileManagersFactory.CreateFileManager(true, _logger, workFolder, _parameters.FileStorageForExchange);

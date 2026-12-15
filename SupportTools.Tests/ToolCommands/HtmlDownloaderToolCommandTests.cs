@@ -90,6 +90,43 @@ public sealed class HtmlDownloaderToolCommandTests : IDisposable
         Assert.Empty(Directory.GetFileSystemEntries(_environment.Parameters.PublisherWorkFolder!));
     }
 
+    //the local stats and awstats are neither deleted nor overwritten, the server's copies (an older WebAgent still
+    //archives them) are not taken, and the local backup leaves them out
+    [Fact]
+    public async Task Run_LeavesTheLocalServerGeneratedFoldersUntouched()
+    {
+        // Arrange
+        Directory.CreateDirectory(Path.Combine(_publicHtmlFolder, "stats"));
+        await File.WriteAllTextAsync(Path.Combine(_publicHtmlFolder, "stats", ".htaccess"), "local auth");
+        await File.WriteAllTextAsync(Path.Combine(_publicHtmlFolder, "stats", "webalizer.hist"), "local");
+        Directory.CreateDirectory(Path.Combine(_publicHtmlFolder, "awstats"));
+        await File.WriteAllTextAsync(Path.Combine(_publicHtmlFolder, "awstats", "index.html"), "local awstats");
+        RespondWithServerArchive(("index.html", "server"), ("stats/webalizer.hist", "server"),
+            ("stats/usage.html", "server"));
+        HtmlDownloaderToolCommand sut = await CreateSut();
+
+        // Act
+        bool result = await sut.Run();
+
+        // Assert
+        Assert.True(result);
+        Assert.Equal(["awstats", "index.html", "stats"],
+            Directory.GetFileSystemEntries(_publicHtmlFolder).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal("server", await File.ReadAllTextAsync(Path.Combine(_publicHtmlFolder, "index.html")));
+        Assert.Equal([".htaccess", "webalizer.hist"],
+            Directory.GetFileSystemEntries(Path.Combine(_publicHtmlFolder, "stats")).Select(Path.GetFileName)
+                .Order(StringComparer.Ordinal));
+        Assert.Equal("local auth", await File.ReadAllTextAsync(Path.Combine(_publicHtmlFolder, "stats", ".htaccess")));
+        Assert.Equal("local", await File.ReadAllTextAsync(Path.Combine(_publicHtmlFolder, "stats", "webalizer.hist")));
+        Assert.Equal("local awstats",
+            await File.ReadAllTextAsync(Path.Combine(_publicHtmlFolder, "awstats", "index.html")));
+        string backup = Assert.Single(Directory.GetFiles(_environment.ExchangeFolder,
+            $"{HtmlDownloader.GetLocalBackupPrefix(Environment.MachineName, UpdaterTestEnvironment.ProjectName)}*.zip"));
+        await using ZipArchive zip = await ZipFile.OpenReadAsync(backup);
+        Assert.Equal(["images/logo.png", "index.html"],
+            zip.Entries.Select(x => x.FullName).Order(StringComparer.Ordinal));
+    }
+
     [Fact]
     public async Task Run_WhenTheLocalFolderIsEmpty_MakesNoBackup()
     {
@@ -200,7 +237,9 @@ public sealed class HtmlDownloaderToolCommandTests : IDisposable
             string content = Directory.CreateDirectory(Path.Combine(_environment.ProjectFolder, "ServerHtml")).FullName;
             foreach ((string fileName, string fileContent) in files)
             {
-                File.WriteAllText(Path.Combine(content, fileName), fileContent);
+                string path = Path.Combine(content, fileName);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, fileContent);
             }
 
             ZipFile.CreateFromDirectory(content, Path.Combine(_environment.ExchangeFolder, name));

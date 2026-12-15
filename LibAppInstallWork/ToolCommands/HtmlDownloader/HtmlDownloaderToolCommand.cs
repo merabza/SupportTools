@@ -22,7 +22,9 @@ namespace LibAppInstallWork.ToolCommands.HtmlDownloader;
 //Download Html (Update Html-ის უკუპროცესი): WebAgent-ი (ან ლოკალური სერვერის შემთხვევაში ლოკალური ინსტალერი)
 //HtmlDeployFolder-ს zip-ავს და გაცვლის ფაილსაცავში ტვირთავს, აქ არქივი ჩამოიტვირთება და სამუშაო ფოლდერში იშლება.
 //ლოკალური public_html, თუ ცარიელი არ არის, ჯერ ფაილსაცავში ინახება სარეზერვო არქივად, შემდეგ კი სერვერის ფაილების
-//ზუსტ სარკედ იქცევა. ორივე არქივი ფაილსაცავში რჩება და ძველები SmartSchema-თი იშლება
+//ზუსტ სარკედ იქცევა. სერვერის მიერ შექმნილი stats და awstats ფოლდერები არც არქივებში იდება და არც სარკე ეხება:
+//ლოკალური ასლები რჩება, არქივის ასლები (ძველი WebAgent-ი მათ ჯერ კიდევ აგზავნის) არ აიღება.
+//ორივე არქივი ფაილსაცავში რჩება და ძველები SmartSchema-თი იშლება
 public sealed class HtmlDownloaderToolCommand : ToolCommand
 {
     private const string ActionName = "Download Html";
@@ -105,7 +107,7 @@ public sealed class HtmlDownloaderToolCommand : ToolCommand
                 }
             }
 
-            //4. ლოკალური public_html ხდება სერვერის ფაილების ზუსტი სარკე
+            //4. ლოკალური public_html ხდება სერვერის ფაილების ზუსტი სარკე (stats და awstats-ის გარდა)
             HtmlFolderMirror.Mirror(extractedFolder, par.PublicHtmlFolder);
             if (_logger.IsEnabled(LogLevel.Information))
             {

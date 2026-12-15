@@ -255,7 +255,9 @@ appSettings input და output ბილიკები
 * `HtmlDeployFolder` — მხოლოდ `IsHtml` პროექტებისთვის: სამიზნე სერვერის
 ფოლდერი (მაგ. `/home/corpora/public_html`), რომელშიც `Update Html`
 პროექტის `public_html`-ს სრული სარკით გადაიტანს; ახალ ფაილებს ამ
-ფოლდერის მფლობელი ენიჭებათ
+ფოლდერის მფლობელი ენიჭებათ. მის `stats` და `awstats` ფოლდერებს
+(Virtualmin-ის ვიზიტორების სტატისტიკა) არაფერი შლის, არ გადაწერს, არ
+ტვირთავს და არ ჩამოტვირთავს
 * `AllowToolsList` — რომელი `EProjectServerTools` ქმედებებია ჩართული
 * `CurrentDatabaseParameters`, `NewDatabaseParameters` — ბაზის
 swap-ის თვალყურის დევნება მიგრაციების დროს

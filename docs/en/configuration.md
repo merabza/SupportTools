@@ -248,7 +248,9 @@ is published for this server (`dotnet publish /p:SpaMode=<mode>`, so the
 front reads `.env.<mode>`); empty keeps the csproj default, `production`
 * `HtmlDeployFolder` — `IsHtml` projects only: the folder on the target
 server (e.g. `/home/corpora/public_html`) that `Update Html` mirrors the
-project's `public_html` into; the new files get the folder's owner
+project's `public_html` into; the new files get the folder's owner. Its
+`stats` and `awstats` folders (Virtualmin's visitor statistics) are never
+deleted, overwritten, uploaded or downloaded
 * `AllowToolsList` — which `EProjectServerTools` actions are enabled
 * `CurrentDatabaseParameters`, `NewDatabaseParameters` — database
 swap tracking during migrations
