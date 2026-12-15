@@ -36,6 +36,7 @@ using SupportTools.Menu.ProjectGroupsList.ProjectsList.SaveEditorConfigAsNewTemp
 using SupportTools.Menu.ProjectGroupsList.ProjectsList.SelectProjectAllowTools;
 using SupportTools.Menu.ProjectGroupsList.ProjectsList.ServerInfosList;
 using SupportTools.Menu.ProjectGroupsList.ProjectsList.SyncOneProjectAllGits;
+using SupportTools.Menu.ProjectGroupsList.ProjectsList.UpdateFrontNpmPackages;
 using SupportTools.Menu.ProjectGroupsList.ReversePackageDistributionInGroup;
 using SupportTools.Menu.ProjectGroupsList.SyncOneGroupAllProjectsGits;
 using SupportTools.Menu.ProjectTemplates;
@@ -142,6 +143,8 @@ public static class MenuData
         nameof(DistributeAllPackagesInProjectCliMenuCommandFactoryStrategy),
         //პროექტის მთავარ რეპოზიტორიაში საკუთარი პაკეტების ჩანაცვლება პროექტის რეფერენსებით (მხოლოდ UseLocalPackages-ჩართული პროექტებისთვის)
         nameof(ReversePackageDistributionInProjectCliMenuCommandFactoryStrategy),
+        //React ფრონტის npm პაკეტების განახლება create-vite-ის ახალი შაბლონით (მხოლოდ Spa Project Name-იანი local პროექტებისთვის)
+        nameof(UpdateFrontNpmPackagesCliMenuCommandFactoryStrategy),
         //პროექტის ამ კომპიუტერზე ჩამოტანა (მხოლოდ remote პროექტებისთვის)
         nameof(CloneProjectToThisComputerCliMenuCommandFactoryStrategy),
         //პროექტის გიტების სინქრონიზაცია

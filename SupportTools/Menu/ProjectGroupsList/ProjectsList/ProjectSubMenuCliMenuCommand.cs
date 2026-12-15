@@ -12,6 +12,7 @@ using SupportTools.Menu.ProjectGroupsList.ProjectsList.PackageDistribution;
 using SupportTools.Menu.ProjectGroupsList.ProjectsList.PairedDbObjectsList;
 using SupportTools.Menu.ProjectGroupsList.ProjectsList.ReversePackageDistributionInProject;
 using SupportTools.Menu.ProjectGroupsList.ProjectsList.SaveEditorConfigAsNewTemplate;
+using SupportTools.Menu.ProjectGroupsList.ProjectsList.UpdateFrontNpmPackages;
 using SupportToolsData;
 using SupportToolsData.Models;
 using SystemTools.SystemToolsShared;
@@ -77,6 +78,12 @@ public sealed class ProjectSubMenuCliMenuCommand : CliMenuCommand
         if (project is null || ProjectPresence.IsLocal(project))
         {
             excludeList.Add(nameof(CloneProjectToThisComputerCliMenuCommandFactoryStrategy));
+        }
+
+        //ფრონტის npm პაკეტების განახლებას ფრონტი სჭირდება: Spa Project Name და ამ კომპიუტერზე არსებული პროექტი
+        if (project is null || string.IsNullOrWhiteSpace(project.SpaProjectName) || !ProjectPresence.IsLocal(project))
+        {
+            excludeList.Add(nameof(UpdateFrontNpmPackagesCliMenuCommandFactoryStrategy));
         }
 
         _menuParameters.ProjectName = _projectName;

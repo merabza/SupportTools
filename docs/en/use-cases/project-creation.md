@@ -10,6 +10,7 @@ configurations, and keep dependencies up to date.
 |`Create New Project` (template)|Generate a new solution from a template|
 |`Import Project`|Register a previously exported project into local state|
 |`Update Outdated Packages`|Sync repos and update NuGet packages across projects|
+|`Update Front Npm Packages`|Update the npm packages of a project's React front to the versions of a new Vite project|
 |`Check Solutions` / `Check Solution`|Show which projects still build from the sources of other repositories|
 |`Clear All Groups All Solutions All Projects`|Wipe local working directories for all projects|
 
@@ -170,6 +171,70 @@ fails. Use Git to revert if needed.
 * **Re-sync between projects.** If you have local uncommitted changes
 in a repo, the post-update sync will try to commit them with the same
 batch message — verify the working tree is clean before starting.
+
+\---
+
+## If you need to update the npm packages of a React front
+
+Use for a project with `SpaProjectName` (a React front) when its npm
+packages are old. Bringing every package to its latest version breaks the
+front, because some packages need others in an older version. The command
+takes the versions that a new Vite project chooses instead.
+
+**Steps**
+
+1. (group) → `Projects List` → (project) → `Update Front Npm Packages`
+(shown only for a local project with `SpaProjectName`)
+2. Read the report and answer `Apply the new package versions to <front>?`
+
+**What it does**
+
+* Finds the front through `GitProjects`
+(`ProjectFolderName\{SpaProjectFolderRelativePath}`) and stops when its
+`package.json` or `package-lock.json` has uncommitted changes: the old
+versions are restored from Git.
+* Creates a new project with create-vite
+(`npm create vite@latest <SpaProjectName> -- --template react-ts`, with
+`--eslint` when the front uses ESLint) in
+`TempFolder\FrontNpmPackagesUpdate\<project>\Template`.
+* Copies the front to `...\Work\<front folder>` without `node_modules`,
+`.git` (the code of the nested ReactAppCarcass clone is copied), the build
+output and `package-lock.json`. In its `package.json` the packages of the
+template get the template's version and the others are installed without a
+version (`npm install <packages>`, `npm install --save-dev <packages>`), so
+npm takes their latest version that fits the template's packages. The
+template keeps the packages compatible: with `--eslint` it keeps
+TypeScript 6, because typescript-eslint does not support TypeScript 7 yet.
+A package whose version is not a registry version (`file:`, git, `npm:`)
+stays as it is.
+* Runs `npm run build` and `npm run test` (when the front has a `test`
+script) in the copy. When one fails, nothing changes in the front and the
+copy stays for inspection. `npm run lint` is only reported: new rules can
+fail old code, so the question then defaults to `n`.
+* Prints the report: the old and the new version of every package (major
+changes marked), the template packages that the front does not have, the
+template files (`eslint.config.js`, `tsconfig*.json`, `vite.config.ts`,
+`index.html`) that differ in the front or are missing there, and the
+JavaScript SDK of the `.esproj` with its latest version on NuGet. None of
+these files is changed.
+* On `y` copies `package.json` and `package-lock.json` into the front, runs
+`npm ci` and `npm run build` there and deletes the work folder. Nothing is
+committed: sync the front's Git afterwards.
+
+**Common pitfalls**
+
+* **Node.js outside the packages' engines.** npm prefers the versions whose
+`engines` accept the running Node.js. With Node.js 23 (not an LTS) it
+picks older vitest and jsdom versions and then fails on the peer dependency
+of `@testing-library/jest-dom` 8. Use the Node.js LTS.
+* **The configuration lags behind.** A major version of a tool may need a
+new configuration: ESLint 10 with `eslint-plugin-react-hooks` 7 does not
+load an `eslint.config.js` from 2025. Compare the files that the report
+lists with the template in the work folder before you answer, or update
+them by hand afterwards.
+* **`npm ci` fails** when Visual Studio or a dev server holds
+`node_modules`: stop them and run `npm ci` in the front. To go back:
+`git checkout -- package.json package-lock.json`, then `npm ci`.
 
 \---
 

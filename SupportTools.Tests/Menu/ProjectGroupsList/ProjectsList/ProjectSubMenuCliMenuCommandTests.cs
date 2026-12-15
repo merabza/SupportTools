@@ -19,6 +19,7 @@ using SupportTools.Menu.ProjectGroupsList.ProjectsList.PackageDistribution;
 using SupportTools.Menu.ProjectGroupsList.ProjectsList.PairedDbObjectsList;
 using SupportTools.Menu.ProjectGroupsList.ProjectsList.ReversePackageDistributionInProject;
 using SupportTools.Menu.ProjectGroupsList.ProjectsList.SaveEditorConfigAsNewTemplate;
+using SupportTools.Menu.ProjectGroupsList.ProjectsList.UpdateFrontNpmPackages;
 using SupportToolsData;
 using SupportToolsData.Models;
 using SystemTools.SystemToolsShared;
@@ -57,6 +58,7 @@ public sealed class ProjectSubMenuCliMenuCommandTests : IDisposable
                 ReversePackageDistributionInProjectCliMenuCommandFactoryStrategy>()
             .AddTransient<IMenuCommandFactoryStrategy, SaveEditorConfigAsNewTemplateCliMenuCommandFactoryStrategy>()
             .AddTransient<IMenuCommandFactoryStrategy, CloneProjectToThisComputerCliMenuCommandFactoryStrategy>()
+            .AddTransient<IMenuCommandFactoryStrategy, UpdateFrontNpmPackagesCliMenuCommandFactoryStrategy>()
             .AddTransient<IMenuCommandFactoryStrategy, PairedDbObjectsSubMenuCliMenuCommandFactoryStrategy>()
             .BuildServiceProvider();
         Directory.CreateDirectory(_tempFolder);
@@ -291,6 +293,63 @@ public sealed class ProjectSubMenuCliMenuCommandTests : IDisposable
 
         // Assert
         Assert.Empty(commands.OfType<CloneProjectToThisComputerCliMenuCommand>());
+    }
+
+    //the front packages update needs a front: a Spa Project Name and the project on this computer
+    [Theory]
+    [InlineData("appfront", true, true)]
+    [InlineData(null, true, false)]
+    [InlineData("", true, false)]
+    [InlineData("  ", true, false)]
+    [InlineData("appfront", false, false)]
+    public void GetSubMenu_WhenCalled_ShowsUpdateFrontNpmPackagesOnlyForLocalProjectWithSpaProjectName(
+        string? spaProjectName, bool isLocal, bool expected)
+    {
+        // Arrange
+        RegisterProject(new ProjectModel
+        {
+            SpaProjectName = spaProjectName,
+            ProjectFolderName = isLocal ? _tempFolder : Path.Combine(_tempFolder, "Missing")
+        });
+
+        // Act
+        List<CliMenuCommand> commands = GetSubMenuCommands();
+
+        // Assert
+        Assert.Equal(expected ? 1 : 0, commands.OfType<UpdateFrontNpmPackagesCliMenuCommand>().Count());
+    }
+
+    //the front packages update is offered among the package commands, right after Reverse Package Distribution
+    [Fact]
+    public void GetSubMenu_WhenProjectHasAFront_ListsUpdateFrontNpmPackagesAfterThePackageCommands()
+    {
+        // Arrange
+        RegisterProject(new ProjectModel
+        {
+            UseLocalPackages = true,
+            SolutionFileName = SolutionFileName,
+            SpaProjectName = "appfront",
+            ProjectFolderName = _tempFolder
+        });
+        List<Type> expected =
+        [
+            typeof(DeleteProjectCliMenuCommand),
+            typeof(OpenByVisualStudioCliMenuCommand),
+            typeof(DistributeAllPackagesInProjectCliMenuCommand),
+            typeof(ReversePackageDistributionInProjectCliMenuCommand),
+            typeof(UpdateFrontNpmPackagesCliMenuCommand),
+            typeof(SaveEditorConfigAsNewTemplateCliMenuCommand)
+        ];
+        if (!OperatingSystem.IsWindows())
+        {
+            expected.Remove(typeof(OpenByVisualStudioCliMenuCommand));
+        }
+
+        // Act
+        List<CliMenuCommand> commands = GetSubMenuCommands();
+
+        // Assert
+        Assert.Equal(expected, commands.Take(expected.Count).Select(x => x.GetType()));
     }
 
     [Fact]

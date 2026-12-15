@@ -3,15 +3,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Net.Http;
 using System.Threading.Tasks;
 using AppCliTools.CliMenu;
 using AppCliTools.CliParameters;
 using AppCliTools.CliParameters.CliMenuCommands;
-using Microsoft.Extensions.Logging;
 using Moq;
 using ParametersManagement.LibParameters;
-using SupportTools.CliMenuCommands;
 using SupportTools.Cruders;
 using SupportToolsData.Models;
 using Xunit;
@@ -47,8 +44,7 @@ public sealed class ProjectNpmPackagesLisCruderTests : IDisposable
     public void Constructor_WhenCalled_NamesTheNpmPackageRecords()
     {
         // Act
-        var sut = new ProjectNpmPackagesLisCruder(new Mock<ILogger>().Object, new Mock<IHttpClientFactory>().Object,
-            _parametersManager.Object, _projectNpmPackages);
+        var sut = new ProjectNpmPackagesLisCruder(_parametersManager.Object, _projectNpmPackages);
 
         // Assert
         Assert.Equal("Npm Package", sut.CrudName);
@@ -103,6 +99,19 @@ public sealed class ProjectNpmPackagesLisCruderTests : IDisposable
     }
 
     //the status of a project package is the description of the registered npm package
+    //the public constructor chooses the name among the registered npm packages on the console; the test host has no
+    //console, so the choice fails once the list is to be shown
+    [Fact]
+    public async Task InputNewRecordName_WhenCreatedForTheConsole_ChoosesFromTheRegisteredPackages()
+    {
+        // Arrange
+        var sut = new ProjectNpmPackagesLisCruder(_parametersManager.Object, _projectNpmPackages);
+
+        // Act & Assert
+        await Assert.ThrowsAnyAsync<Exception>(() => CliMenuTestAccess.InvokeInputNewRecordName(sut));
+        Assert.DoesNotContain("Name is empty", _consoleOutput.ToString(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void GetStatusFor_WhenPackageIsRegistered_ReturnsItsDescription()
     {
@@ -123,8 +132,10 @@ public sealed class ProjectNpmPackagesLisCruderTests : IDisposable
         Assert.Null(status);
     }
 
+    //the front packages are updated by "Update Front Npm Packages" of the project menu (SupportTools#26): the list offers
+    //no front command of its own
     [Fact]
-    public void GetListMenu_WhenCalled_ListsThePackagesAndOffersToReCreateTheFrontProject()
+    public void GetListMenu_WhenCalled_ListsThePackagesWithoutAFrontCommand()
     {
         // Act
         CliMenuSet listMenu = CreateSut(null).GetListMenu();
@@ -132,13 +143,12 @@ public sealed class ProjectNpmPackagesLisCruderTests : IDisposable
         // Assert
         List<CliMenuCommand> commands = [.. CliMenuTestAccess.GetMenuItems(listMenu).Select(x => x.CliMenuCommand)];
         Assert.Equal(["fake-ui-kit"], commands.OfType<ItemSubMenuCliMenuCommand>().Select(x => x.Name));
-        Assert.Single(commands.OfType<ReCreateUpdateFrontSpaProjectCliMenuCommand>());
+        Assert.DoesNotContain(commands, x => x.Name.Contains("Front", StringComparison.Ordinal));
     }
 
     private ProjectNpmPackagesLisCruder CreateSut(string? enteredName)
     {
-        return new ProjectNpmPackagesLisCruder(new Mock<ILogger>().Object, new Mock<IHttpClientFactory>().Object,
-            _parametersManager.Object, _projectNpmPackages, (fieldName, _) =>
+        return new ProjectNpmPackagesLisCruder(_parametersManager.Object, _projectNpmPackages, (fieldName, _) =>
             {
                 _inputFieldNames.Add(fieldName);
                 return ValueTask.FromResult(enteredName);

@@ -102,8 +102,7 @@ public sealed class ProjectCruder : ParCruder<ProjectModel>
             x => new RouteClassCruder(parametersManager, x)));
 
         fieldEditors.Add(new SimpleNamesListFieldEditor<ProjectNpmPackagesLisCruder>(
-            nameof(ProjectModel.FrontNpmPackageNames),
-            x => new ProjectNpmPackagesLisCruder(logger, httpClientFactory, parametersManager, x)));
+            nameof(ProjectModel.FrontNpmPackageNames), x => new ProjectNpmPackagesLisCruder(parametersManager, x)));
     }
 
     public static ProjectCruder Create(IApplication application, ILogger logger, IHttpClientFactory httpClientFactory,
