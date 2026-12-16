@@ -9,7 +9,9 @@ public sealed class FrontFolderCopierTests : IDisposable
 {
     private readonly string _source;
     private readonly string _target;
-    private readonly string _tempFolder = Path.Combine(Path.GetTempPath(), $"FrontFolderCopierTests_{Guid.NewGuid():N}");
+
+    private readonly string _tempFolder =
+        Path.Combine(Path.GetTempPath(), $"FrontFolderCopierTests_{Guid.NewGuid():N}");
 
     public FrontFolderCopierTests()
     {

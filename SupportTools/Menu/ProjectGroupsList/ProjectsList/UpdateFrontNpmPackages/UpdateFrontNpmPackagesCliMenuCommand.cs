@@ -39,8 +39,8 @@ public sealed class UpdateFrontNpmPackagesCliMenuCommand : CliMenuCommand
     //მიაწოდონ
     // ReSharper disable once ConvertToPrimaryConstructor
     internal UpdateFrontNpmPackagesCliMenuCommand(ILogger logger, IParametersManager parametersManager,
-        string projectName, IFrontPackagesCommands commands, Func<string, bool, bool> inputBool) : base(
-        MenuCommandName, EMenuAction.Reload)
+        string projectName, IFrontPackagesCommands commands, Func<string, bool, bool> inputBool) : base(MenuCommandName,
+        EMenuAction.Reload)
     {
         _logger = logger;
         _parametersManager = parametersManager;
@@ -99,7 +99,7 @@ public sealed class UpdateFrontNpmPackagesCliMenuCommand : CliMenuCommand
             return null;
         }
 
-        GitProjects gitProjects = GitProjects.Create(null, parameters.GitProjects);
+        var gitProjects = GitProjects.Create(null, parameters.GitProjects);
         if (project.IsSpaProjectMissing(gitProjects))
         {
             WriteError(SpaProjectFolderHelper.GetMissingSpaProjectMessage(_projectName, project.SpaProjectName));
@@ -107,7 +107,8 @@ public sealed class UpdateFrontNpmPackagesCliMenuCommand : CliMenuCommand
         }
 
         //GitProjects.Create ProjectRelativePath-ის გარეშე ჩანაწერს არ იღებს, ამიტომ ნაპოვნი ჩანაწერის გზა null არ არის
-        string frontFolder = Path.Combine(project.ProjectFolderName, project.SpaProjectFolderRelativePath(gitProjects)!);
+        string frontFolder =
+            Path.Combine(project.ProjectFolderName, project.SpaProjectFolderRelativePath(gitProjects)!);
         if (Directory.Exists(frontFolder))
         {
             return frontFolder;

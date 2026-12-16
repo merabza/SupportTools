@@ -14,8 +14,8 @@ internal static class JavaScriptSdkVersions
     //.esproj-ის გარეშე - null. XML-ის შეცდომაზე XmlException ვრცელდება
     public static (string EsprojFileName, string? Version)? ReadCurrentVersion(string frontFolder)
     {
-        string? esprojFileName = Directory.EnumerateFiles(frontFolder, "*.esproj").Order(StringComparer.OrdinalIgnoreCase)
-            .FirstOrDefault();
+        string? esprojFileName = Directory.EnumerateFiles(frontFolder, "*.esproj")
+            .Order(StringComparer.OrdinalIgnoreCase).FirstOrDefault();
         if (esprojFileName is null)
         {
             return null;

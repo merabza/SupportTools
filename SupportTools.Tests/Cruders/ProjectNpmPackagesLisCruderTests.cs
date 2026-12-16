@@ -149,9 +149,9 @@ public sealed class ProjectNpmPackagesLisCruderTests : IDisposable
     private ProjectNpmPackagesLisCruder CreateSut(string? enteredName)
     {
         return new ProjectNpmPackagesLisCruder(_parametersManager.Object, _projectNpmPackages, (fieldName, _) =>
-            {
-                _inputFieldNames.Add(fieldName);
-                return ValueTask.FromResult(enteredName);
-            });
+        {
+            _inputFieldNames.Add(fieldName);
+            return ValueTask.FromResult(enteredName);
+        });
     }
 }

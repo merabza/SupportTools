@@ -16,38 +16,38 @@ namespace SupportTools.Tests.FrontNpmPackages;
 //LatestVersions entry, sorted by name as npm does; every install writes a new lock file (LastLockContent)
 internal sealed class FakeFrontPackagesCommands : IFrontPackagesCommands
 {
-    public const string DefaultTemplatePackageJson = """
-                                                     {
-                                                       "name": "appfront",
-                                                       "private": true,
-                                                       "version": "0.0.0",
-                                                       "type": "module",
-                                                       "scripts": {
-                                                         "dev": "vite",
-                                                         "build": "tsc -b && vite build",
-                                                         "lint": "eslint .",
-                                                         "preview": "vite preview"
-                                                       },
-                                                       "dependencies": {
-                                                         "react": "^19.3.1",
-                                                         "react-dom": "^19.3.1"
-                                                       },
-                                                       "devDependencies": {
-                                                         "@eslint/js": "^10.0.1",
-                                                         "eslint": "^10.17.0",
-                                                         "globals": "^17.15.0",
-                                                         "typescript": "~6.0.3",
-                                                         "vite": "^8.4.3"
-                                                       }
-                                                     }
+    private const string DefaultTemplatePackageJson = """
+                                                      {
+                                                        "name": "appfront",
+                                                        "private": true,
+                                                        "version": "0.0.0",
+                                                        "type": "module",
+                                                        "scripts": {
+                                                          "dev": "vite",
+                                                          "build": "tsc -b && vite build",
+                                                          "lint": "eslint .",
+                                                          "preview": "vite preview"
+                                                        },
+                                                        "dependencies": {
+                                                          "react": "^19.3.1",
+                                                          "react-dom": "^19.3.1"
+                                                        },
+                                                        "devDependencies": {
+                                                          "@eslint/js": "^10.0.1",
+                                                          "eslint": "^10.17.0",
+                                                          "globals": "^17.15.0",
+                                                          "typescript": "~6.0.3",
+                                                          "vite": "^8.4.3"
+                                                        }
+                                                      }
 
-                                                     """;
+                                                      """;
 
     private int _installCount;
 
     public List<string> Calls { get; } = [];
 
-    public HashSet<string> FailingCalls { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> FailingCalls { get; } = [with(StringComparer.Ordinal)];
 
     public Result<string> NpmVersion { get; set; } = "11.5.1";
 
@@ -59,7 +59,7 @@ internal sealed class FakeFrontPackagesCommands : IFrontPackagesCommands
     //null: create-vite succeeds but writes no package.json
     public string? TemplatePackageJson { get; set; } = DefaultTemplatePackageJson;
 
-    public Dictionary<string, string> TemplateFiles { get; } = new(StringComparer.Ordinal)
+    private Dictionary<string, string> TemplateFiles { get; } = new(StringComparer.Ordinal)
     {
         ["eslint.config.js"] = "export default [];\n",
         ["tsconfig.json"] = "{ \"files\": [] }\n",
@@ -67,7 +67,7 @@ internal sealed class FakeFrontPackagesCommands : IFrontPackagesCommands
         ["README.md"] = "# template\n"
     };
 
-    public Dictionary<string, string> LatestVersions { get; } = new(StringComparer.Ordinal)
+    private Dictionary<string, string> LatestVersions { get; } = new(StringComparer.Ordinal)
     {
         ["@reduxjs/toolkit"] = "2.16.0", ["vitest"] = "5.1.2"
     };
@@ -136,7 +136,7 @@ internal sealed class FakeFrontPackagesCommands : IFrontPackagesCommands
         }
 
         string packageJsonFileName = Path.Combine(folder, FrontPackageJsonFile.FileName);
-        JsonObject root = (JsonObject)JsonNode.Parse(File.ReadAllText(packageJsonFileName))!;
+        var root = (JsonObject)JsonNode.Parse(File.ReadAllText(packageJsonFileName))!;
         string sectionName = saveDev ? FrontPackageJsonFile.DevDependencies : FrontPackageJsonFile.Dependencies;
         JsonObject section = root[sectionName] as JsonObject ?? [];
         List<KeyValuePair<string, string>> packages =
@@ -182,7 +182,8 @@ internal sealed class FakeFrontPackagesCommands : IFrontPackagesCommands
     private void WriteLock(string folder)
     {
         _installCount++;
-        LastLockContent = string.Create(CultureInfo.InvariantCulture, $"{{ \"lockfileVersion\": 3, \"install\": {_installCount} }}\n");
+        LastLockContent = string.Create(CultureInfo.InvariantCulture,
+            $"{{ \"lockfileVersion\": 3, \"install\": {_installCount} }}\n");
         File.WriteAllText(Path.Combine(folder, FrontPackageJsonFile.LockFileName), LastLockContent);
     }
 }

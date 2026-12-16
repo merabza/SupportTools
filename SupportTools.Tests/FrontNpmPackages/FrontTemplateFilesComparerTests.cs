@@ -8,8 +8,11 @@ namespace SupportTools.Tests.FrontNpmPackages;
 public sealed class FrontTemplateFilesComparerTests : IDisposable
 {
     private readonly string _frontFolder;
+
+    private readonly string _tempFolder =
+        Path.Combine(Path.GetTempPath(), $"FrontTemplateFilesTests_{Guid.NewGuid():N}");
+
     private readonly string _templateFolder;
-    private readonly string _tempFolder = Path.Combine(Path.GetTempPath(), $"FrontTemplateFilesTests_{Guid.NewGuid():N}");
 
     public FrontTemplateFilesComparerTests()
     {

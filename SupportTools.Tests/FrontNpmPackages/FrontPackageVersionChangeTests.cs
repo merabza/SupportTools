@@ -29,8 +29,7 @@ public sealed class FrontPackageVersionChangeTests
         List<FrontPackageVersionChange> result = FrontPackageVersionChange.Compare(oldDependencies, newDependencies);
 
         // Assert
-        Assert.Equal(
-        [
+        Assert.Equal([
             new FrontPackageVersionChange("dependencies", "react", "^19.1.0", "^19.3.1"),
             new FrontPackageVersionChange("dependencies", "@types/node", "^24.0.1", "^26.6.12"),
             new FrontPackageVersionChange("devDependencies", "vitest", "^4.1.12", "^4.1.12"),

@@ -45,37 +45,37 @@ public sealed class FrontNpmPackagesUpdaterTests : IDisposable
 
                                             """;
 
+    private const string OldLockContent = "{ \"lockfileVersion\": 3, \"old\": true }\n";
+
     //written by FrontPackageJsonFile.Write, so with LF whatever the line endings of this file
     private static readonly string UpdatedPackageJson = """
-                                              {
-                                                "name": "appfront",
-                                                "private": true,
-                                                "version": "0.0.0",
-                                                "type": "module",
-                                                "scripts": {
-                                                  "dev": "vite",
-                                                  "build": "tsc -b && vite build",
-                                                  "lint": "eslint .",
-                                                  "preview": "vite preview",
-                                                  "test": "vitest run"
-                                                },
-                                                "dependencies": {
-                                                  "@reduxjs/toolkit": "^2.16.0",
-                                                  "react": "^19.3.1",
-                                                  "react-dom": "^19.3.1"
-                                                },
-                                                "devDependencies": {
-                                                  "@eslint/js": "^10.0.1",
-                                                  "eslint": "^10.17.0",
-                                                  "typescript": "~6.0.3",
-                                                  "vite": "^8.4.3",
-                                                  "vitest": "^5.1.2"
-                                                }
-                                              }
+                                                        {
+                                                          "name": "appfront",
+                                                          "private": true,
+                                                          "version": "0.0.0",
+                                                          "type": "module",
+                                                          "scripts": {
+                                                            "dev": "vite",
+                                                            "build": "tsc -b && vite build",
+                                                            "lint": "eslint .",
+                                                            "preview": "vite preview",
+                                                            "test": "vitest run"
+                                                          },
+                                                          "dependencies": {
+                                                            "@reduxjs/toolkit": "^2.16.0",
+                                                            "react": "^19.3.1",
+                                                            "react-dom": "^19.3.1"
+                                                          },
+                                                          "devDependencies": {
+                                                            "@eslint/js": "^10.0.1",
+                                                            "eslint": "^10.17.0",
+                                                            "typescript": "~6.0.3",
+                                                            "vite": "^8.4.3",
+                                                            "vitest": "^5.1.2"
+                                                          }
+                                                        }
 
-                                              """.ReplaceLineEndings("\n");
-
-    private const string OldLockContent = "{ \"lockfileVersion\": 3, \"old\": true }\n";
+                                                        """.ReplaceLineEndings("\n");
 
     private readonly FakeFrontPackagesCommands _commands = new();
     private readonly StringWriter _consoleOutput = new(CultureInfo.InvariantCulture);
@@ -121,8 +121,7 @@ public sealed class FrontNpmPackagesUpdaterTests : IDisposable
 
         // Assert
         Assert.True(result);
-        Assert.Equal(
-        [
+        Assert.Equal([
             "npm --version",
             $"git status package.json package-lock.json @ {_frontFolder}",
             $"create vite appfront --eslint @ {Path.Combine(_workRoot, "Template")}",
@@ -152,8 +151,7 @@ public sealed class FrontNpmPackagesUpdaterTests : IDisposable
 
         // Assert
         string[] lines = _consoleOutput.ToString().Split(Environment.NewLine);
-        Assert.Equal(
-        [
+        Assert.Equal([
             $"> npm create vite@latest appfront (react-ts, ESLint) ({Path.Combine(_workRoot, "Template")})",
             $"> npm install ({_workFolder})",
             $"> npm install @reduxjs/toolkit ({_workFolder})",
@@ -194,8 +192,8 @@ public sealed class FrontNpmPackagesUpdaterTests : IDisposable
         Assert.Contains("Template files that the front does not have (not added): vite.config.ts", output,
             StringComparison.Ordinal);
         Assert.Contains(
-            "JavaScript SDK of appfront.esproj: 1.0.3173152, latest 1.0.3600000 (the .esproj is not changed)",
-            output, StringComparison.Ordinal);
+            "JavaScript SDK of appfront.esproj: 1.0.3173152, latest 1.0.3600000 (the .esproj is not changed)", output,
+            StringComparison.Ordinal);
         Assert.Contains("Checks of the work copy: build OK, tests OK, lint OK", output, StringComparison.Ordinal);
         Assert.DoesNotContain("Unchanged:", output, StringComparison.Ordinal);
     }
@@ -376,8 +374,7 @@ public sealed class FrontNpmPackagesUpdaterTests : IDisposable
 
         // Assert
         Assert.False(result);
-        Assert.Contains(
-            $"create-vite did not create {Path.Combine(_workRoot, "Template", "appfront", "package.json")}",
+        Assert.Contains($"create-vite did not create {Path.Combine(_workRoot, "Template", "appfront", "package.json")}",
             _consoleOutput.ToString(), StringComparison.Ordinal);
         Assert.False(Directory.Exists(_workFolder));
     }
@@ -394,8 +391,7 @@ public sealed class FrontNpmPackagesUpdaterTests : IDisposable
 
         // Assert
         Assert.False(result);
-        Assert.Equal(["npm --version", $"git status package.json package-lock.json @ {_frontFolder}"],
-            _commands.Calls);
+        Assert.Equal(["npm --version", $"git status package.json package-lock.json @ {_frontFolder}"], _commands.Calls);
         Assert.False(Directory.Exists(_workRoot));
         Assert.Contains("has uncommitted changes: commit or undo them first", _consoleOutput.ToString(),
             StringComparison.Ordinal);

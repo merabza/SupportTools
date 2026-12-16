@@ -38,8 +38,7 @@ public sealed class ServerSidePortFieldEditor : FieldEditor<int>
         int oldPort = GetValue(recordForUpdate);
         int newPort = _inputInt(FieldName, oldPort);
         SetValue(recordForUpdate, newPort);
-        OfferToChangeKestrelPort((recordForUpdate as ServerInfoModel)?.AppSettingsJsonSourceFileName, oldPort,
-            newPort);
+        OfferToChangeKestrelPort((recordForUpdate as ServerInfoModel)?.AppSettingsJsonSourceFileName, oldPort, newPort);
         return ValueTask.CompletedTask;
     }
 

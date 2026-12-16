@@ -57,7 +57,7 @@ public sealed class JavaScriptSdkVersionsTests : IDisposable
         (string EsprojFileName, string? Version)? result = JavaScriptSdkVersions.ReadCurrentVersion(_tempFolder);
 
         // Assert
-        Assert.Equal(("appfront.esproj", (string?)null), result);
+        Assert.Equal(("appfront.esproj", null), result);
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public sealed class JavaScriptSdkVersionsTests : IDisposable
         (string EsprojFileName, string? Version)? result = JavaScriptSdkVersions.ReadCurrentVersion(_tempFolder);
 
         // Assert
-        Assert.Equal(("appfront.esproj", (string?)null), result);
+        Assert.Equal(("appfront.esproj", null), result);
     }
 
     [Fact]
@@ -149,12 +149,12 @@ public sealed class JavaScriptSdkVersionsTests : IDisposable
     private void WriteEsproj(string fileName, string sdk)
     {
         File.WriteAllText(Path.Combine(_tempFolder, fileName), $"""
-                                                                 <?xml version="1.0" encoding="utf-8"?>
-                                                                 <Project Sdk="{sdk}">
-                                                                   <PropertyGroup>
-                                                                     <StartupCommand>npm run dev</StartupCommand>
-                                                                   </PropertyGroup>
-                                                                 </Project>
-                                                                 """);
+                                                                <?xml version="1.0" encoding="utf-8"?>
+                                                                <Project Sdk="{sdk}">
+                                                                  <PropertyGroup>
+                                                                    <StartupCommand>npm run dev</StartupCommand>
+                                                                  </PropertyGroup>
+                                                                </Project>
+                                                                """);
     }
 }

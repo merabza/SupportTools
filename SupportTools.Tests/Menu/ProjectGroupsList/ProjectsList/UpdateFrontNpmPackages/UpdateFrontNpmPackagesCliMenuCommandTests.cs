@@ -28,7 +28,9 @@ public sealed class UpdateFrontNpmPackagesCliMenuCommandTests : IDisposable
     private readonly SupportToolsParameters _parameters = new();
     private readonly Mock<IParametersManager> _parametersManager = new();
     private readonly ProjectModel _project;
-    private readonly string _tempFolder = Path.Combine(Path.GetTempPath(), $"UpdateFrontCommandTests_{Guid.NewGuid():N}");
+
+    private readonly string _tempFolder =
+        Path.Combine(Path.GetTempPath(), $"UpdateFrontCommandTests_{Guid.NewGuid():N}");
 
     public UpdateFrontNpmPackagesCliMenuCommandTests()
     {

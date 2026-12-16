@@ -34,8 +34,7 @@ public sealed class FrontNpmPackagesUpdater
     private readonly ILogger? _logger;
 
     // ReSharper disable once ConvertToPrimaryConstructor
-    public FrontNpmPackagesUpdater(ILogger? logger, IFrontPackagesCommands commands,
-        Func<string, bool, bool> inputBool)
+    public FrontNpmPackagesUpdater(ILogger? logger, IFrontPackagesCommands commands, Func<string, bool, bool> inputBool)
     {
         _logger = logger;
         _commands = commands;
@@ -113,8 +112,7 @@ public sealed class FrontNpmPackagesUpdater
 
         WriteReport(frontFolder, Path.Combine(templateParentFolder, templateProjectName), workFolder,
             projectDependencies, templateSpecs, checks);
-        if (_inputBool($"Apply the new package versions to {frontFolder}?",
-                checksResult == EFrontChecksResult.Passed))
+        if (_inputBool($"Apply the new package versions to {frontFolder}?", checksResult == EFrontChecksResult.Passed))
         {
             return Apply(workFolder, frontFolder, workRoot);
         }

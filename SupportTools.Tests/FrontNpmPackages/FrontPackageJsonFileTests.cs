@@ -12,34 +12,34 @@ public sealed class FrontPackageJsonFileTests
     //a package.json as npm writes it: two spaces, LF (whatever the line endings of this file), a final new line, && and
     //non-ASCII text as they are
     private static readonly string ProjectPackageJson = """
-                                              {
-                                                "name": "appfront",
-                                                "private": true,
-                                                "version": "0.0.0",
-                                                "description": "ფრონტი",
-                                                "type": "module",
-                                                "scripts": {
-                                                  "dev": "vite",
-                                                  "build": "tsc -b && vite build",
-                                                  "test": "vitest run"
-                                                },
-                                                "dependencies": {
-                                                  "@reduxjs/toolkit": "^2.8.2",
-                                                  "local-lib": "file:../local-lib",
-                                                  "react": "^19.1.0"
-                                                },
-                                                "devDependencies": {
-                                                  "eslint": "^9.25.0",
-                                                  "typescript": "~5.8.3",
-                                                  "vitest": "^4.1.12"
-                                                },
-                                                "browserslist": [
-                                                  "defaults"
-                                                ],
-                                                "overrides": {}
-                                              }
+                                                        {
+                                                          "name": "appfront",
+                                                          "private": true,
+                                                          "version": "0.0.0",
+                                                          "description": "ფრონტი",
+                                                          "type": "module",
+                                                          "scripts": {
+                                                            "dev": "vite",
+                                                            "build": "tsc -b && vite build",
+                                                            "test": "vitest run"
+                                                          },
+                                                          "dependencies": {
+                                                            "@reduxjs/toolkit": "^2.8.2",
+                                                            "local-lib": "file:../local-lib",
+                                                            "react": "^19.1.0"
+                                                          },
+                                                          "devDependencies": {
+                                                            "eslint": "^9.25.0",
+                                                            "typescript": "~5.8.3",
+                                                            "vitest": "^4.1.12"
+                                                          },
+                                                          "browserslist": [
+                                                            "defaults"
+                                                          ],
+                                                          "overrides": {}
+                                                        }
 
-                                              """.ReplaceLineEndings("\n");
+                                                        """.ReplaceLineEndings("\n");
 
     private readonly Dictionary<string, string> _templateSpecs = new()
     {
@@ -63,8 +63,7 @@ public sealed class FrontPackageJsonFileTests
         List<FrontPackageDependency> result = FrontPackageJsonFile.ReadDependencies(ProjectPackageJson);
 
         // Assert
-        Assert.Equal(
-        [
+        Assert.Equal([
             new FrontPackageDependency("dependencies", "@reduxjs/toolkit", "^2.8.2"),
             new FrontPackageDependency("dependencies", "local-lib", "file:../local-lib"),
             new FrontPackageDependency("dependencies", "react", "^19.1.0"),
@@ -101,7 +100,7 @@ public sealed class FrontPackageJsonFileTests
     public void ReadDependencies_WhenJsonIsNotAnObject_Throws(string json)
     {
         // Act
-        JsonException result = Assert.Throws<JsonException>(() => FrontPackageJsonFile.ReadDependencies(json));
+        var result = Assert.Throws<JsonException>(() => FrontPackageJsonFile.ReadDependencies(json));
 
         // Assert
         Assert.Equal("package.json is not a JSON object", result.Message);
@@ -113,11 +112,11 @@ public sealed class FrontPackageJsonFileTests
     {
         // Act
         Dictionary<string, string> result = FrontPackageJsonFile.ReadSpecs("""
-                                                                          {
-                                                                            "dependencies": { "react": "^19.3.1", "both": "^1.0.0" },
-                                                                            "devDependencies": { "vite": "^8.4.3", "both": "^2.0.0", "odd": 1 }
-                                                                          }
-                                                                          """);
+                                                                           {
+                                                                             "dependencies": { "react": "^19.3.1", "both": "^1.0.0" },
+                                                                             "devDependencies": { "vite": "^8.4.3", "both": "^2.0.0", "odd": 1 }
+                                                                           }
+                                                                           """);
 
         // Assert
         Assert.Equal(new Dictionary<string, string> { ["react"] = "^19.3.1", ["both"] = "^1.0.0", ["vite"] = "^8.4.3" },

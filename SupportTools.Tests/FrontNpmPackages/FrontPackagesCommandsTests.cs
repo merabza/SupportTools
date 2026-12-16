@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -20,7 +19,9 @@ public sealed class FrontPackagesCommandsTests : IDisposable
 {
     private readonly StringWriter _consoleOutput = new(CultureInfo.InvariantCulture);
     private readonly TextWriter _originalConsoleOutput;
-    private readonly string _tempFolder = Path.Combine(Path.GetTempPath(), $"FrontPackagesCommandsTests_{Guid.NewGuid():N}");
+
+    private readonly string _tempFolder =
+        Path.Combine(Path.GetTempPath(), $"FrontPackagesCommandsTests_{Guid.NewGuid():N}");
 
     public FrontPackagesCommandsTests()
     {
@@ -150,8 +151,7 @@ public sealed class FrontPackagesCommandsTests : IDisposable
     public void CreateStartInfo_WhenCalled_RedirectsEverythingAndKeepsTheArgumentsApart()
     {
         // Act
-        ProcessStartInfo result =
-            FrontPackagesCommands.CreateStartInfo("npm.cmd", @"C:\My Front", ["run", "build"]);
+        ProcessStartInfo result = FrontPackagesCommands.CreateStartInfo("npm.cmd", @"C:\My Front", ["run", "build"]);
 
         // Assert
         Assert.Equal("npm.cmd", result.FileName);
@@ -217,7 +217,8 @@ public sealed class FrontPackagesCommandsTests : IDisposable
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Equal(" M appfront/package.json\n?? appfront/package-lock.json\n", result.Value.ReplaceLineEndings("\n"));
+        Assert.Equal(" M appfront/package.json\n?? appfront/package-lock.json\n",
+            result.Value.ReplaceLineEndings("\n"));
     }
 
     [Fact]
@@ -447,12 +448,12 @@ public sealed class FrontPackagesCommandsTests : IDisposable
     {
         // Arrange
         File.WriteAllText(Path.Combine(_tempFolder, "package.json"), """
-                                                                      {
-                                                                        "name": "failing-front",
-                                                                        "private": true,
-                                                                        "scripts": { "fail": "node -e \"console.log('script output');process.exit(3)\"" }
-                                                                      }
-                                                                      """);
+                                                                     {
+                                                                       "name": "failing-front",
+                                                                       "private": true,
+                                                                       "scripts": { "fail": "node -e \"console.log('script output');process.exit(3)\"" }
+                                                                     }
+                                                                     """);
 
         // Act
         Result result = CreateSut().RunScript(_tempFolder, "fail");

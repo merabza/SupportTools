@@ -9,8 +9,8 @@ internal sealed record FrontPackageVersionChange(string Section, string Name, st
 {
     public bool IsChanged => !string.Equals(OldSpec, NewSpec, StringComparison.Ordinal);
 
-    public bool IsMajor => IsChanged && OldSpec is not null && NewSpec is not null &&
-                           FrontPackageVersions.IsMajorChange(OldSpec, NewSpec);
+    public bool IsMajor =>
+        IsChanged && OldSpec is not null && NewSpec is not null && FrontPackageVersions.IsMajorChange(OldSpec, NewSpec);
 
     //ფრონტის თითო პაკეტისთვის ახალი ვერსია, სახელით მოძებნილი (npm-ს პაკეტი სხვა განყოფილებაში შეეძლო გადაეტანა)
     public static List<FrontPackageVersionChange> Compare(List<FrontPackageDependency> oldDependencies,

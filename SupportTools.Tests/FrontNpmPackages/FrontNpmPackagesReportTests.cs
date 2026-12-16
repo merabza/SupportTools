@@ -29,15 +29,15 @@ public sealed class FrontNpmPackagesReportTests : IDisposable
     public void Write_WhenCalled_WritesTheVersionsListsSdkAndChecks()
     {
         // Act
-        FrontNpmPackagesReport.Write(
-        [
-            new FrontPackageVersionChange("dependencies", "react", "^19.1.0", "^19.3.1"),
-            new FrontPackageVersionChange("devDependencies", "vite", "^6.3.5", "^8.4.3"),
-            new FrontPackageVersionChange("devDependencies", "gone", "^1.0.0", null),
-            new FrontPackageVersionChange("dependencies", "moment", "^2.30.1", "^2.30.1"),
-            new FrontPackageVersionChange("dependencies", "local-lib", "file:../lib", "file:../lib")
-        ], ["globals ^17.15.0", "@types/node ^26.6.12"],
-            new FrontTemplateFilesComparison(["tsconfig.json"], ["vite.config.ts"]), "JavaScript SDK line", "Checks line");
+        FrontNpmPackagesReport.Write([
+                new FrontPackageVersionChange("dependencies", "react", "^19.1.0", "^19.3.1"),
+                new FrontPackageVersionChange("devDependencies", "vite", "^6.3.5", "^8.4.3"),
+                new FrontPackageVersionChange("devDependencies", "gone", "^1.0.0", null),
+                new FrontPackageVersionChange("dependencies", "moment", "^2.30.1", "^2.30.1"),
+                new FrontPackageVersionChange("dependencies", "local-lib", "file:../lib", "file:../lib")
+            ], ["globals ^17.15.0", "@types/node ^26.6.12"],
+            new FrontTemplateFilesComparison(["tsconfig.json"], ["vite.config.ts"]), "JavaScript SDK line",
+            "Checks line");
 
         // Assert
         string[] expected =
@@ -63,8 +63,8 @@ public sealed class FrontNpmPackagesReportTests : IDisposable
     public void Write_WhenNothingChangedAndTheTemplateMatches_WritesOnlyTheCountsSdkAndChecks()
     {
         // Act
-        FrontNpmPackagesReport.Write([new FrontPackageVersionChange("dependencies", "react", "^19.3.1", "^19.3.1")],
-            [], new FrontTemplateFilesComparison([], []), "JavaScript SDK line", "Checks line");
+        FrontNpmPackagesReport.Write([new FrontPackageVersionChange("dependencies", "react", "^19.3.1", "^19.3.1")], [],
+            new FrontTemplateFilesComparison([], []), "JavaScript SDK line", "Checks line");
 
         // Assert
         string[] expected =

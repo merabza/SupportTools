@@ -32,8 +32,8 @@ public static partial class KestrelPortsReader
             return [];
         }
 
-        return endpoints.Properties().Select(p => p.Value is JObject endpoint ? endpoint["Url"] : null)
-            .OfType<JValue>().Where(url => url.Type == JTokenType.String);
+        return endpoints.Properties().Select(p => p.Value is JObject endpoint ? endpoint["Url"] : null).OfType<JValue>()
+            .Where(url => url.Type == JTokenType.String);
     }
 
     //პორტები appsettings ფაილიდან. ფაილი თუ არ არის მითითებული, არ არსებობს ან json არ არის, აბრუნებს null-ს და

@@ -68,7 +68,8 @@ public sealed class KestrelPortChangerTests : IDisposable
     public void ChangePort_WithSeveralUrlsAndALongerPort_ChangesEveryUrl()
     {
         // Arrange
-        const string json = """{"Kestrel":{"Endpoints":{"A":{"Url":"http://*:80"},"B":{"Url":"http://localhost:80"}}}}""";
+        const string json =
+            """{"Kestrel":{"Endpoints":{"A":{"Url":"http://*:80"},"B":{"Url":"http://localhost:80"}}}}""";
 
         // Act
         string? result = KestrelPortChanger.ChangePort(json, 80, 8080);
@@ -81,7 +82,8 @@ public sealed class KestrelPortChangerTests : IDisposable
     [Fact]
     public void ChangePort_WithMinifiedJson_ChangesThePort()
     {
-        Assert.Equal(KestrelJson("http://*:5029"), KestrelPortChanger.ChangePort(KestrelJson("http://*:5028"), 5028, 5029));
+        Assert.Equal(KestrelJson("http://*:5029"),
+            KestrelPortChanger.ChangePort(KestrelJson("http://*:5028"), 5028, 5029));
     }
 
     [Fact]
