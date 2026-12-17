@@ -288,7 +288,7 @@ public sealed class PackageDistributor
         bool hadErrors = !await UpdateExistingPackageVersions(mainRepoPath, packageProjectName, packageRepoPath, server,
             cancellationToken);
 
-        foreach (string csprojFile in Directory.EnumerateFiles(mainRepoPath, "*.csproj", SearchOption.AllDirectories))
+        foreach (string csprojFile in OrderByProjectReferences(mainRepoPath))
         {
             string? csprojFolder = Path.GetDirectoryName(csprojFile);
             if (csprojFolder is null)
@@ -342,6 +342,45 @@ public sealed class PackageDistributor
         }
 
         return !hadErrors;
+    }
+
+    //რეპოზიტორიის csproj ფაილები ისე დალაგებული, რომ რეპოზიტორიის შიგნით რეფერენსირებული პროექტი მის მომხმარებელზე
+    //ადრე მოდის. თორემ მომხმარებლის ჩანაცვლების შემდეგ restore-ს მისი ჯერ კიდევ ჩაუნაცვლებელი რეფერენსიდან იგივე
+    //პაკეტის პროექტი (ვერსია 1.0.0) მოუვა, პირდაპირ კი უფრო მაღალ ვერსიას ითხოვს და ჩავარდება (NU1605)
+    private static List<string> OrderByProjectReferences(string mainRepoPath)
+    {
+        Dictionary<string, string> csprojFiles = Directory
+            .EnumerateFiles(mainRepoPath, "*.csproj", SearchOption.AllDirectories)
+            .ToDictionary(Path.GetFullPath, x => x, StringComparer.OrdinalIgnoreCase);
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var ordered = new List<string>();
+        foreach (string fullPath in csprojFiles.Keys)
+        {
+            AddAfterItsReferences(fullPath, csprojFiles, visited, ordered);
+        }
+
+        return ordered;
+    }
+
+    //სიღრმეში შემოვლა: პროექტი სიაში ემატება მისი რეპოზიტორიის შიგნით რეფერენსირებული პროექტების შემდეგ
+    private static void AddAfterItsReferences(string fullPath, Dictionary<string, string> csprojFiles,
+        HashSet<string> visited, List<string> ordered)
+    {
+        if (!visited.Add(fullPath))
+        {
+            return;
+        }
+
+        string csprojFolder = Path.GetDirectoryName(fullPath) ?? string.Empty;
+        IEnumerable<string> references = XElement.Load(fullPath).Descendants("ProjectReference")
+            .Select(x => (string?)x.Attribute("Include")).OfType<string>()
+            .Select(x => Path.GetFullPath(Path.Combine(csprojFolder, x)));
+        foreach (string reference in references.Where(csprojFiles.ContainsKey))
+        {
+            AddAfterItsReferences(reference, csprojFiles, visited, ordered);
+        }
+
+        ordered.Add(csprojFiles[fullPath]);
     }
 
     //მომხმარებელი პროექტის გვერდით მდებარე პაკეტების რეპოზიტორიების კლონების განახლება V3-ის წესით (GitCopiesUpdater):

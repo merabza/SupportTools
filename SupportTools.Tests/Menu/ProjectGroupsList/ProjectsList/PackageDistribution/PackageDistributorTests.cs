@@ -604,6 +604,38 @@ public sealed class PackageDistributorTests : IDisposable
         ], commands.Calls);
     }
 
+    //App references Lib.A and also App.Core, which references Lib.A too. App.Core is swapped first: a restore of App
+    //after its own swap, while App.Core still brought in the project Lib.A, would ask for a lower version (NU1605).
+    //App.csproj lies in the root of the repository, so it comes first in the order of the file system
+    [Fact]
+    public async Task DistributePackage_WhenAProjectReferencesAnotherProjectWithTheSamePackage_SwapsTheOtherFirst()
+    {
+        // Arrange
+        string projectFile = WriteAppProject(@"App.Core\App.Core.csproj", @"..\Lib\Lib.A\Lib.A.csproj");
+        string coreProjectFile = Path.Combine(_mainRepoFolder, "App.Core", "App.Core.csproj");
+        Directory.CreateDirectory(Path.GetDirectoryName(coreProjectFile)!);
+        await File.WriteAllTextAsync(coreProjectFile, """
+                                                      <Project Sdk="Microsoft.NET.Sdk">
+                                                        <ItemGroup>
+                                                          <ProjectReference Include="..\..\Lib\Lib.A\Lib.A.csproj" />
+                                                        </ItemGroup>
+                                                      </Project>
+                                                      """);
+        var commands = new FakePackageReferenceCommands(() => true);
+
+        // Act
+        bool result = await CreateSut(commands).DistributePackage("Lib");
+
+        // Assert
+        Assert.True(result);
+        string libReference = Path.Combine(_copyFolder, "Lib.A", "Lib.A.csproj");
+        Assert.Equal([
+            $"remove reference {coreProjectFile} {libReference}", $"add package {coreProjectFile} Lib.A 1.0.3",
+            $"restore {coreProjectFile}", $"remove reference {projectFile} {libReference}",
+            $"add package {projectFile} Lib.A 1.0.3", $"restore {projectFile}"
+        ], commands.Calls);
+    }
+
     //the restore with the package fails: the swap is undone, nothing is logged as replaced and the project fails
     [Fact]
     public async Task DistributePackage_WhenTheReferenceCannotBeReplaced_Fails()
