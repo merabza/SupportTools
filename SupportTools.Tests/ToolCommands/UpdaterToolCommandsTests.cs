@@ -25,9 +25,10 @@ public sealed class UpdaterToolCommandsTests : IDisposable
     private const string GetVersionPath = "GET /projects/getversion/5051/v1";
     private const string GetSettingsVersionPath = "GET /projects/getappsettingsversion/5051/v1";
 
-    //the WebAgent's answer when the archive's version is already installed and ForceInstall is off
-    private const string AlreadyInstalledBody =
-        "[{\"code\":\"LatestVersionAlreadyInstalled\",\"description\":\"The latest version is already installed\",\"type\":4}]";
+    //the WebAgent's answers: an installed version, and the archive's version already installed with ForceInstall off
+    //(SupportTools#35: a success, so the client prints no error)
+    private const string InstalledBody = "{\"Version\":\"1.0\",\"AlreadyInstalled\":false}";
+    private const string AlreadyInstalledBody = "{\"Version\":\"1.0\",\"AlreadyInstalled\":true}";
 
     private readonly StringWriter _consoleOutput = new(CultureInfo.InvariantCulture);
     private readonly UpdaterTestEnvironment _environment = new();
@@ -52,7 +53,7 @@ public sealed class UpdaterToolCommandsTests : IDisposable
     public async Task ProgramUpdater_WhenTheInstallSucceeds_InstallsTheReusedPackage()
     {
         // Arrange
-        _environment.WebAgent.Respond(UpdatePath, () => (HttpStatusCode.OK, "1.0"));
+        _environment.WebAgent.Respond(UpdatePath, () => (HttpStatusCode.OK, InstalledBody));
         ProgramUpdaterToolCommand sut = await CreateProgramUpdater();
 
         // Act
@@ -116,7 +117,7 @@ public sealed class UpdaterToolCommandsTests : IDisposable
     public async Task ServiceUpdater_WhenEverythingSucceeds_ChecksTheReusedPackagesVersionAndTheSettings()
     {
         // Arrange
-        _environment.WebAgent.Respond(UpdateServicePath, () => (HttpStatusCode.OK, "1.0"));
+        _environment.WebAgent.Respond(UpdateServicePath, () => (HttpStatusCode.OK, InstalledBody));
         _environment.WebAgent.Respond(GetVersionPath, () => (HttpStatusCode.OK, UpdaterTestEnvironment.PackageVersion));
         _environment.WebAgent.Respond(GetSettingsVersionPath,
             () => (HttpStatusCode.OK, _environment.UploadedSettingsVersion()));
@@ -135,7 +136,7 @@ public sealed class UpdaterToolCommandsTests : IDisposable
     public async Task ServiceUpdater_WhenTheRunningVersionDiffers_FailsBeforeTheSettingsCheck()
     {
         // Arrange
-        _environment.WebAgent.Respond(UpdateServicePath, () => (HttpStatusCode.OK, "1.0"));
+        _environment.WebAgent.Respond(UpdateServicePath, () => (HttpStatusCode.OK, InstalledBody));
         _environment.WebAgent.Respond(GetVersionPath, () => (HttpStatusCode.OK, "0.0.0.0"));
         ServiceUpdaterToolCommand sut = await CreateServiceUpdater();
 
@@ -240,7 +241,7 @@ public sealed class UpdaterToolCommandsTests : IDisposable
         // Arrange
         int calls = 0;
         _environment.WebAgent.Respond(UpdatePath,
-            () => ++calls == 1 ? (HttpStatusCode.Conflict, AlreadyInstalledBody) : (HttpStatusCode.OK, "1.0"));
+            () => ++calls == 1 ? (HttpStatusCode.OK, AlreadyInstalledBody) : (HttpStatusCode.OK, InstalledBody));
         List<string> questions = [];
         ProgramUpdaterToolCommand sut = await CreateProgramUpdater(question =>
         {
@@ -266,7 +267,7 @@ public sealed class UpdaterToolCommandsTests : IDisposable
     public async Task ProgramUpdater_WhenTheLatestVersionIsInstalledAndTheUserRefuses_SucceedsWithoutReinstalling()
     {
         // Arrange
-        _environment.WebAgent.Respond(UpdatePath, () => (HttpStatusCode.Conflict, AlreadyInstalledBody));
+        _environment.WebAgent.Respond(UpdatePath, () => (HttpStatusCode.OK, AlreadyInstalledBody));
         ProgramUpdaterToolCommand sut = await CreateProgramUpdater(_ => false);
 
         // Act
@@ -276,13 +277,14 @@ public sealed class UpdaterToolCommandsTests : IDisposable
         Assert.True(result);
         Assert.Single(UpdateBodies("/projects/update"));
         Assert.Contains((LogLevel.Information, "Installation skipped"), _logger.Messages);
+        Assert.DoesNotContain(_logger.Messages, x => x.Level == LogLevel.Error);
     }
 
     [Fact]
     public async Task ProgramUpdater_WhenTheLatestVersionIsInstalledAndNothingCanBeAsked_SucceedsWithoutReinstalling()
     {
         // Arrange
-        _environment.WebAgent.Respond(UpdatePath, () => (HttpStatusCode.Conflict, AlreadyInstalledBody));
+        _environment.WebAgent.Respond(UpdatePath, () => (HttpStatusCode.OK, AlreadyInstalledBody));
         ProgramUpdaterToolCommand sut = await CreateProgramUpdater(null);
 
         // Act
@@ -297,7 +299,7 @@ public sealed class UpdaterToolCommandsTests : IDisposable
     public async Task ServiceUpdater_WhenTheLatestVersionIsInstalledAndTheUserRefuses_StillChecksTheRunningVersions()
     {
         // Arrange
-        _environment.WebAgent.Respond(UpdateServicePath, () => (HttpStatusCode.Conflict, AlreadyInstalledBody));
+        _environment.WebAgent.Respond(UpdateServicePath, () => (HttpStatusCode.OK, AlreadyInstalledBody));
         _environment.WebAgent.Respond(GetVersionPath, () => (HttpStatusCode.OK, UpdaterTestEnvironment.PackageVersion));
         _environment.WebAgent.Respond(GetSettingsVersionPath,
             () => (HttpStatusCode.OK, _environment.UploadedSettingsVersion()));

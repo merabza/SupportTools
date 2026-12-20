@@ -11,6 +11,7 @@ using SystemTools.BackgroundTasks;
 using SystemTools.SharedKernel;
 using SystemTools.SystemToolsShared;
 using ToolsManagement.Installer.ProjectManagers;
+using WebAgentContracts.WebAgentProjectsApiContracts.V1.Responses;
 
 // ReSharper disable ConvertToPrimaryConstructor
 
@@ -91,7 +92,7 @@ public sealed class InstallServiceAction : ToolAction
 
         //Web-აგენტის საშუალებით ინსტალაციის პროცესის გაშვება.
         //აუცილებელი დაინსტალირების გარეშე უკვე დაინსტალირებული ბოლო ვერსიისთვის გადაინსტალირება ეკითხება
-        Result<string> installServiceResult = _forceInstall
+        Result<ProgramInstallResult> installServiceResult = _forceInstall
             ? await InstallService(projectManager, true, cancellationToken)
             : await ReinstallOffer.Install(force => InstallService(projectManager, force, cancellationToken),
                 _confirmReinstall, _logger, _projectName, _environmentName);
@@ -104,11 +105,11 @@ public sealed class InstallServiceAction : ToolAction
             return false;
         }
 
-        InstallingProgramVersion = installServiceResult.Value;
+        InstallingProgramVersion = installServiceResult.Value.Version;
         return true;
     }
 
-    private ValueTask<Result<string>> InstallService(IIProjectsManagerWithFileStorage projectManager,
+    private ValueTask<Result<ProgramInstallResult>> InstallService(IIProjectsManagerWithFileStorage projectManager,
         bool forceInstall, CancellationToken cancellationToken)
     {
         return projectManager.InstallService(_projectName, _environmentName, _serviceUserName,

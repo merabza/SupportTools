@@ -9,6 +9,7 @@ using SystemTools.BackgroundTasks;
 using SystemTools.SharedKernel;
 using SystemTools.SystemToolsShared;
 using ToolsManagement.Installer.ProjectManagers;
+using WebAgentContracts.WebAgentProjectsApiContracts.V1.Responses;
 
 // ReSharper disable ConvertToPrimaryConstructor
 
@@ -78,7 +79,7 @@ public sealed class InstallProgramAction : ToolAction
 
         //Web-აგენტის საშუალებით ინსტალაციის პროცესის გაშვება.
         //აუცილებელი დაინსტალირების გარეშე უკვე დაინსტალირებული ბოლო ვერსიისთვის გადაინსტალირება ეკითხება
-        Result<string> installProgramResult = _forceInstall
+        Result<ProgramInstallResult> installProgramResult = _forceInstall
             ? await InstallProgram(projectManager, true, cancellationToken)
             : await ReinstallOffer.Install(force => InstallProgram(projectManager, force, cancellationToken),
                 _confirmReinstall, _logger, _projectName, _environmentName);
@@ -94,7 +95,7 @@ public sealed class InstallProgramAction : ToolAction
         return true;
     }
 
-    private ValueTask<Result<string>> InstallProgram(IIProjectsManagerWithFileStorage projectManager,
+    private ValueTask<Result<ProgramInstallResult>> InstallProgram(IIProjectsManagerWithFileStorage projectManager,
         bool forceInstall, CancellationToken cancellationToken)
     {
         return projectManager.InstallProgram(_projectName, _environmentName, _programArchiveDateMask,
