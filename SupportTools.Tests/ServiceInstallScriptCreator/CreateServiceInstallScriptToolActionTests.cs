@@ -107,6 +107,32 @@ public sealed class CreateServiceInstallScriptToolActionTests : IDisposable
             "    if [[ $datePart != *-* ]] && [[ $f > $zipfilename ]]; then\n", script, StringComparison.Ordinal);
     }
 
+    //the process line is "dotnet <main dll>": the old check grepped the service name, found nothing and never stopped
+    //the service, so the old process kept running over the new files and loaded new assemblies next to its old ones
+    [Fact]
+    public async Task Run_StopsTheServiceAndEveryProcessOfTheMainDllBeforeTheFilesAreReplaced()
+    {
+        string script = await CreateScript([]);
+
+        int stop = script.IndexOf("\nsudo systemctl stop $serviceEnvName.service 2>/dev/null\n", StringComparison.Ordinal);
+        int kill = script.IndexOf("\n  sudo kill $(pgrep -f \"$mainDllFileName\")\n", StringComparison.Ordinal);
+        int forceKill = script.IndexOf("\n    sudo kill -9 $(pgrep -f \"$mainDllFileName\")\n", StringComparison.Ordinal);
+        int removeOldFiles = script.IndexOf("\nrm -rf $projectInstallFullPath/*\n", StringComparison.Ordinal);
+        Assert.True(stop > 0 && kill > stop && forceKill > kill && removeOldFiles > forceKill);
+        Assert.DoesNotContain("grep $serviceEnvName", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Run_ReloadsSystemdBeforeTheServiceStarts()
+    {
+        string script = await CreateScript([]);
+
+        int writeUnit = script.IndexOf("cat >$serviceConfigFileName <<fin", StringComparison.Ordinal);
+        int reload = script.IndexOf("\nsudo systemctl daemon-reload\n", StringComparison.Ordinal);
+        int start = script.IndexOf("\nsudo systemctl start $serviceEnvName.service\n", StringComparison.Ordinal);
+        Assert.True(writeUnit > 0 && reload > writeUnit && start > reload);
+    }
+
     private async Task<string> CreateScript(int[] ports, string? spaEnvMode = null)
     {
         string scriptFileName = Path.Combine(_folder, "AppInstall.sh");

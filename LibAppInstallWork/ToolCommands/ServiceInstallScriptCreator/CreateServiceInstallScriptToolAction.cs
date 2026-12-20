@@ -422,10 +422,21 @@ public sealed class CreateServiceInstallScriptToolAction : ToolAction
                           exit 2
                         fi
 
-                        if (( $(ps -ef | grep -v grep | grep $serviceEnvName | wc -l) > 0 ))
-                        then
-                          echo Stop Service...
-                          sudo systemctl stop $serviceEnvName.service
+                        # the running program must stop before its files are replaced: a process that keeps running loads the new
+                        # assemblies next to the old ones it has already loaded. The process line is "dotnet <main dll>", so it is found by
+                        # the main dll path, also when systemd no longer controls it (an orphan of an earlier update)
+                        echo Stop Service...
+                        sudo systemctl stop $serviceEnvName.service 2>/dev/null
+                        if pgrep -f "$mainDllFileName" > /dev/null; then
+                          echo "Stop processes still running from $mainDllFileName: $(pgrep -f "$mainDllFileName" | tr '\n' ' ')"
+                          sudo kill $(pgrep -f "$mainDllFileName")
+                          for i in $(seq 1 30); do
+                            pgrep -f "$mainDllFileName" > /dev/null || break
+                            sleep 1
+                          done
+                          if pgrep -f "$mainDllFileName" > /dev/null; then
+                            sudo kill -9 $(pgrep -f "$mainDllFileName")
+                          fi
                         fi
 
                         serviceConfigFileName=/etc/systemd/system/$serviceEnvName.service
@@ -471,6 +482,8 @@ public sealed class CreateServiceInstallScriptToolAction : ToolAction
 
                         {{openPortsCode}}
 
+                        # the unit file was written again: systemd uses it only after a reload
+                        sudo systemctl daemon-reload
                         sudo systemctl enable $serviceEnvName.service
 
                         sudo systemctl start $serviceEnvName.service
