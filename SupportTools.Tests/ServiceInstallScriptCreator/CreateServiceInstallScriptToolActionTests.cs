@@ -77,12 +77,42 @@ public sealed class CreateServiceInstallScriptToolActionTests : IDisposable
         Assert.Contains("\nUser=$userName\n", script, StringComparison.Ordinal);
     }
 
-    private async Task<string> CreateScript(int[] ports)
+    //SupportTools#35: the program archive has no server and environment in its name, the settings file still has them
+    [Fact]
+    public async Task Run_WithoutSpaEnvMode_LooksForTheArchiveByProjectAndRuntime()
+    {
+        string script = await CreateScript([]);
+
+        Assert.Contains("\ndownloadFilePrefix=\"App-linux-x64-\"\n", script, StringComparison.Ordinal);
+        Assert.Contains("\ndownloadSettingsFilePrefix=\"$myHostname-$environmentName-$projectName-\"\n", script,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Run_WithSpaEnvMode_AddsTheModeToTheArchivePrefix()
+    {
+        string script = await CreateScript([], " dev ");
+
+        Assert.Contains("\ndownloadFilePrefix=\"App-linux-x64-dev-\"\n", script, StringComparison.Ordinal);
+    }
+
+    //a prefix without a mode also matches the packages of a mode, whose names sort higher (a letter after a digit)
+    [Fact]
+    public async Task Run_ChoosesOnlyArchivesWithTheDateRightAfterThePrefix()
+    {
+        string script = await CreateScript([]);
+
+        Assert.Contains(
+            "datePart=${f#\"$downloadFilePrefix\"}\n" +
+            "    if [[ $datePart != *-* ]] && [[ $f > $zipfilename ]]; then\n", script, StringComparison.Ordinal);
+    }
+
+    private async Task<string> CreateScript(int[] ports, string? spaEnvMode = null)
     {
         string scriptFileName = Path.Combine(_folder, "AppInstall.sh");
         var sut = new CreateServiceInstallScriptToolAction(NullLogger.Instance, scriptFileName, ports, "ftp.example",
-            "ftpUser", "/install/", "App", "sig", "App description", "linux-x64", "Test", "/home/u/download",
-            "/opt/apps", "appsettings.json", "svcUser");
+            "ftpUser", "/install/", "App", "sig", "App description", "linux-x64", "Test", spaEnvMode,
+            "/home/u/download", "/opt/apps", "appsettings.json", "svcUser");
 
         Assert.True(await sut.Run(CancellationToken.None));
         return await File.ReadAllTextAsync(scriptFileName);

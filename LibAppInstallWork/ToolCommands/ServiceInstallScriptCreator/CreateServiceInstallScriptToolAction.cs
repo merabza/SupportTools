@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using SystemTools.BackgroundTasks;
 using SystemTools.SystemToolsShared;
+using ToolsManagement.Installer;
 
 // ReSharper disable ConvertToPrimaryConstructor
 
@@ -28,13 +29,15 @@ public sealed class CreateServiceInstallScriptToolAction : ToolAction
     private readonly string _serverSideServiceUserName;
     private readonly string? _serviceDescriptionSignature;
     private readonly string _settingsFileName;
+    private readonly string? _spaEnvMode;
 
     public CreateServiceInstallScriptToolAction(ILogger logger, string scriptFileName, IReadOnlyCollection<int> ports,
         string ftpSiteAddress, string ftpSiteUserName, string ftpSiteDirectory, string projectName,
         string? serviceDescriptionSignature, string? projectDescription, string runTime, string environmentName,
-        string serverSideDownloadFolder, string serverSideDeployFolder, string settingsFileName,
+        string? spaEnvMode, string serverSideDownloadFolder, string serverSideDeployFolder, string settingsFileName,
         string serverSideServiceUserName) : base(logger, nameof(ServiceInstallScriptCreatorToolCommand), null, null)
     {
+        _spaEnvMode = spaEnvMode;
         _logger = logger;
         _scriptFileName = scriptFileName;
         _ports = ports;
@@ -55,6 +58,10 @@ public sealed class CreateServiceInstallScriptToolAction : ToolAction
     protected override async ValueTask<bool> RunAction(CancellationToken cancellationToken = default)
     {
         var sf = new FileInfo(_scriptFileName);
+
+        //პროგრამის არქივის სახელის დასაწყისი, როგორც მას SupportTools-ი ტვირთავს და ინსტალერი ეძებს: სერვერისა და
+        //გარემოს სახელის გარეშე (SupportTools#35); პარამეტრების ფაილი ისევ სერვერის სახელით იძებნება
+        string downloadFilePrefix = ProgramArchiveName.GetPrefix(_projectName, _runTime, _spaEnvMode);
 
         //პროექტის თითოეული პორტის გახსნის ბრძანება
         string openPortsCode = string.Join("\n", _ports.Select(port => $"open_port {port}"));
@@ -175,7 +182,7 @@ public sealed class CreateServiceInstallScriptToolAction : ToolAction
                         ProjectDescription="{{_projectDescription}}"
                         runTime={{_runTime}}
                         environmentName={{_environmentName}}
-                        downloadFilePrefix="$myHostname-$environmentName-$projectName-$runTime-"
+                        downloadFilePrefix="{{downloadFilePrefix}}"
                         downloadSettingsFilePrefix="$myHostname-$environmentName-$projectName-"
                         downloadFolder={{_serverSideDownloadFolder}}
                         deployFolder={{_serverSideDeployFolder}}
@@ -295,7 +302,9 @@ public sealed class CreateServiceInstallScriptToolAction : ToolAction
                         for f in $files_to_get; do
                           #echo f is $f
                           if [[ $f == "$downloadFilePrefix"*.zip ]]; then
-                            if [[ $f > $zipfilename ]]; then
+                            # after the prefix only the date: a package of a SPA env mode has one more "mode-" part
+                            datePart=${f#"$downloadFilePrefix"}
+                            if [[ $datePart != *-* ]] && [[ $f > $zipfilename ]]; then
                               zipfilename=$f
                             fi
                           fi
