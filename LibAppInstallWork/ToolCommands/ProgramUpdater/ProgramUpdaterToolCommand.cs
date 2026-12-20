@@ -1,7 +1,9 @@
+using System;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using AppCliTools.CliParameters;
+using AppCliTools.LibDataInput;
 using LibAppInstallWork.ToolActions;
 using LibAppInstallWork.ToolCommands.ProgPublisher;
 using Microsoft.Extensions.Logging;
@@ -16,14 +18,24 @@ public sealed class ProgramUpdaterToolCommand : ToolCommand
     private const string ActionName = "Update App";
     private const string ActionDescription = "Update App";
     private readonly string _appName;
+    private readonly Func<string, bool>? _confirmReinstall;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger _logger;
 
     public ProgramUpdaterToolCommand(string appName, ILogger logger, IHttpClientFactory httpClientFactory,
         ProgramUpdaterParameters programUpdaterParameters, IParametersManager parametersManager,
-        bool useConsole) : base(logger, ActionName, programUpdaterParameters, parametersManager, ActionDescription,
-        useConsole)
+        bool useConsole) : this(appName, logger, httpClientFactory, programUpdaterParameters, parametersManager,
+        useConsole, useConsole ? question => Inputer.InputBool(question, false, false) : null)
     {
+    }
+
+    //გადაინსტალირების კითხვა პარამეტრადაა გამოტანილი, რომ ტესტებმა კონსოლი არ წაიკითხონ; null - კითხვა არ ისმება
+    internal ProgramUpdaterToolCommand(string appName, ILogger logger, IHttpClientFactory httpClientFactory,
+        ProgramUpdaterParameters programUpdaterParameters, IParametersManager parametersManager, bool useConsole,
+        Func<string, bool>? confirmReinstall) : base(logger, ActionName, programUpdaterParameters, parametersManager,
+        ActionDescription, useConsole)
+    {
+        _confirmReinstall = confirmReinstall;
         _appName = appName;
         _logger = logger;
         _httpClientFactory = httpClientFactory;
@@ -63,7 +75,8 @@ public sealed class ProgramUpdaterToolCommand : ToolCommand
             ProgramUpdaterParameters.InstallerBaseParameters, ProgramUpdaterParameters.ProgramArchiveDateMask,
             ProgramUpdaterParameters.ProgramArchiveExtension, ProgramUpdaterParameters.ParametersFileDateMask,
             ProgramUpdaterParameters.ParametersFileExtension, ProgramUpdaterParameters.FileStorageForDownload,
-            projectName, environmentName, UseConsole);
+            projectName, environmentName, programPublisherParameters.ServerInfo.SpaEnvMode, false, _confirmReinstall,
+            UseConsole);
 
         if (await installProgramAction.Run(cancellationToken))
         {

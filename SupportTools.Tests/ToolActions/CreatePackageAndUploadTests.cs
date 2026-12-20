@@ -27,7 +27,8 @@ public sealed class CreatePackageAndUploadTests : IDisposable
     private const string ServerName = "Srv";
     private const string EnvironmentName = "Prod";
     private const string ProjectName = "MyApp";
-    private const string FilePrefix = $"{ServerName}-{EnvironmentName}-{ProjectName}-{Runtime}-";
+    //SupportTools#35: the package name has no server and environment
+    private const string FilePrefix = $"{ProjectName}-{Runtime}-";
 
     private readonly string _binFolder;
     private readonly List<string> _confirmQuestions = [];

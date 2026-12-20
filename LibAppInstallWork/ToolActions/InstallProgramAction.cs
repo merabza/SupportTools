@@ -1,4 +1,5 @@
-﻿using System.Net.Http;
+﻿using System;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using LibAppInstallWork.Models;
@@ -15,6 +16,8 @@ namespace LibAppInstallWork.ToolActions;
 
 public sealed class InstallProgramAction : ToolAction
 {
+    private readonly Func<string, bool>? _confirmReinstall;
+    private readonly bool _forceInstall;
     private readonly string _appName;
     private readonly string _environmentName;
     private readonly FileStorageData _fileStorageForDownload;
@@ -26,15 +29,20 @@ public sealed class InstallProgramAction : ToolAction
     private readonly string _programArchiveDateMask;
     private readonly string _programArchiveExtension;
     private readonly string _projectName;
+    private readonly string? _spaEnvMode;
 
     //private string? _installingProgramVersion;
 
     public InstallProgramAction(string appName, ILogger logger, IHttpClientFactory httpClientFactory,
         InstallerBaseParameters installerBaseParameters, string programArchiveDateMask, string programArchiveExtension,
         string parametersFileDateMask, string parametersFileExtension, FileStorageData fileStorageForDownload,
-        string projectName, string environmentName, bool useConsole) : base(logger, "Install service", null, null,
+        string projectName, string environmentName, string? spaEnvMode, bool forceInstall,
+        Func<string, bool>? confirmReinstall, bool useConsole) : base(logger, "Install service", null, null,
         useConsole)
     {
+        _spaEnvMode = spaEnvMode;
+        _forceInstall = forceInstall;
+        _confirmReinstall = confirmReinstall;
         _appName = appName;
         _logger = logger;
         _httpClientFactory = httpClientFactory;
@@ -69,9 +77,11 @@ public sealed class InstallProgramAction : ToolAction
         }
 
         //Web-აგენტის საშუალებით ინსტალაციის პროცესის გაშვება.
-        Result<string> installProgramResult = await projectManager.InstallProgram(_projectName, _environmentName,
-            _programArchiveDateMask, _programArchiveExtension, _parametersFileDateMask, _parametersFileExtension,
-            cancellationToken);
+        //აუცილებელი დაინსტალირების გარეშე უკვე დაინსტალირებული ბოლო ვერსიისთვის გადაინსტალირება ეკითხება
+        Result<string> installProgramResult = _forceInstall
+            ? await InstallProgram(projectManager, true, cancellationToken)
+            : await ReinstallOffer.Install(force => InstallProgram(projectManager, force, cancellationToken),
+                _confirmReinstall, _logger, _projectName, _environmentName);
 
         if (installProgramResult.IsFailure)
         {
@@ -82,5 +92,13 @@ public sealed class InstallProgramAction : ToolAction
         }
 
         return true;
+    }
+
+    private ValueTask<Result<string>> InstallProgram(IIProjectsManagerWithFileStorage projectManager,
+        bool forceInstall, CancellationToken cancellationToken)
+    {
+        return projectManager.InstallProgram(_projectName, _environmentName, _programArchiveDateMask,
+            _programArchiveExtension, _parametersFileDateMask, _parametersFileExtension, _spaEnvMode, forceInstall,
+            cancellationToken);
     }
 }

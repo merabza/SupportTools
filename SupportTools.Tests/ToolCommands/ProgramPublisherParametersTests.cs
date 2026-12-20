@@ -55,7 +55,6 @@ public sealed class ProgramPublisherParametersTests : IDisposable
         Assert.Same(parameters.Projects[UpdaterTestEnvironment.ProjectName].RedundantFileNames,
             result.RedundantFileNames);
         Assert.True(result.CheckBeforeSave());
-        Assert.Equal(["Srv-Prod"], result.BuiltPackageReuse.ServerEnvironmentPrefixes);
         Assert.Equal([Path.Combine(_environment.ProjectFolder, "Repo")], result.BuiltPackageReuse.GitFolders);
     }
 

@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
 using System.Threading;
@@ -17,6 +18,8 @@ namespace LibAppInstallWork.ToolActions;
 
 public sealed class InstallServiceAction : ToolAction
 {
+    private readonly Func<string, bool>? _confirmReinstall;
+    private readonly bool _forceInstall;
     private readonly string _appName;
     private readonly string _appSettingsJsonFileName;
     private readonly string _environmentName;
@@ -33,14 +36,19 @@ public sealed class InstallServiceAction : ToolAction
     private readonly string _projectName;
     private readonly string? _serviceDescriptionSignature;
     private readonly string _serviceUserName;
+    private readonly string? _spaEnvMode;
 
     public InstallServiceAction(string appName, ILogger logger, IHttpClientFactory httpClientFactory,
         InstallerBaseParameters installerBaseParameters, string programArchiveDateMask, string programArchiveExtension,
         string parametersFileDateMask, string parametersFileExtension, FileStorageData fileStorageForDownload,
         string projectName, string environmentName, string serviceUserName, string appSettingsJsonFileName,
         string? serviceDescriptionSignature, string? projectDescription, IReadOnlyCollection<int> portsToOpen,
-        bool useConsole) : base(logger, "Install service", null, null, useConsole)
+        string? spaEnvMode, bool forceInstall, Func<string, bool>? confirmReinstall, bool useConsole) : base(logger,
+        "Install service", null, null, useConsole)
     {
+        _spaEnvMode = spaEnvMode;
+        _forceInstall = forceInstall;
+        _confirmReinstall = confirmReinstall;
         _appName = appName;
         _logger = logger;
         _httpClientFactory = httpClientFactory;
@@ -82,10 +90,11 @@ public sealed class InstallServiceAction : ToolAction
         }
 
         //Web-აგენტის საშუალებით ინსტალაციის პროცესის გაშვება.
-        Result<string> installServiceResult = await projectManager.InstallService(_projectName, _environmentName,
-            _serviceUserName, Path.GetFileName(_appSettingsJsonFileName), _programArchiveDateMask,
-            _programArchiveExtension, _parametersFileDateMask, _parametersFileExtension, _serviceDescriptionSignature,
-            _projectDescription, _portsToOpen, cancellationToken);
+        //აუცილებელი დაინსტალირების გარეშე უკვე დაინსტალირებული ბოლო ვერსიისთვის გადაინსტალირება ეკითხება
+        Result<string> installServiceResult = _forceInstall
+            ? await InstallService(projectManager, true, cancellationToken)
+            : await ReinstallOffer.Install(force => InstallService(projectManager, force, cancellationToken),
+                _confirmReinstall, _logger, _projectName, _environmentName);
 
         if (installServiceResult.IsFailure)
         {
@@ -97,5 +106,14 @@ public sealed class InstallServiceAction : ToolAction
 
         InstallingProgramVersion = installServiceResult.Value;
         return true;
+    }
+
+    private ValueTask<Result<string>> InstallService(IIProjectsManagerWithFileStorage projectManager,
+        bool forceInstall, CancellationToken cancellationToken)
+    {
+        return projectManager.InstallService(_projectName, _environmentName, _serviceUserName,
+            Path.GetFileName(_appSettingsJsonFileName), _programArchiveDateMask, _programArchiveExtension,
+            _parametersFileDateMask, _parametersFileExtension, _serviceDescriptionSignature, _projectDescription,
+            _portsToOpen, _spaEnvMode, forceInstall, cancellationToken);
     }
 }

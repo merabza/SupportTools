@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.IO;
 using System.Net;
 using System.Threading.Tasks;
@@ -23,6 +24,10 @@ public sealed class UpdaterToolCommandsTests : IDisposable
     private const string UpdateServicePath = "POST /projects/updateservice";
     private const string GetVersionPath = "GET /projects/getversion/5051/v1";
     private const string GetSettingsVersionPath = "GET /projects/getappsettingsversion/5051/v1";
+
+    //the WebAgent's answer when the archive's version is already installed and ForceInstall is off
+    private const string AlreadyInstalledBody =
+        "[{\"code\":\"LatestVersionAlreadyInstalled\",\"description\":\"The latest version is already installed\",\"type\":4}]";
 
     private readonly StringWriter _consoleOutput = new(CultureInfo.InvariantCulture);
     private readonly UpdaterTestEnvironment _environment = new();
@@ -56,7 +61,7 @@ public sealed class UpdaterToolCommandsTests : IDisposable
         // Assert
         Assert.True(result);
         Assert.Contains(_environment.WebAgent.Requests, x => x.EndsWith("/projects/update", StringComparison.Ordinal));
-        Assert.Contains(_logger.Messages, x => x.Message.EndsWith("build skipped", StringComparison.Ordinal));
+        Assert.Contains(_logger.Messages, x => x.Message.EndsWith("build and upload skipped", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -176,7 +181,7 @@ public sealed class UpdaterToolCommandsTests : IDisposable
         // Assert
         Assert.False(result);
         Assert.Empty(_environment.WebAgent.Requests);
-        Assert.DoesNotContain(_logger.Messages, x => x.Message.EndsWith("build skipped", StringComparison.Ordinal));
+        Assert.DoesNotContain(_logger.Messages, x => x.Message.EndsWith("build and upload skipped", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -229,22 +234,132 @@ public sealed class UpdaterToolCommandsTests : IDisposable
             _logger.Messages);
     }
 
-    private async Task<ProgramUpdaterToolCommand> CreateProgramUpdater()
+    [Fact]
+    public async Task ProgramUpdater_WhenTheLatestVersionIsInstalledAndTheUserAgrees_InstallsAgainWithForceInstall()
+    {
+        // Arrange
+        int calls = 0;
+        _environment.WebAgent.Respond(UpdatePath,
+            () => ++calls == 1 ? (HttpStatusCode.Conflict, AlreadyInstalledBody) : (HttpStatusCode.OK, "1.0"));
+        List<string> questions = [];
+        ProgramUpdaterToolCommand sut = await CreateProgramUpdater(question =>
+        {
+            questions.Add(question);
+            return true;
+        });
+
+        // Act
+        bool result = await sut.Run();
+
+        // Assert
+        Assert.True(result);
+        Assert.Equal(2, calls);
+        Assert.Equal(
+            [$"The latest version of {UpdaterTestEnvironment.ProjectName}/{UpdaterTestEnvironment.EnvironmentName} is already installed. Reinstall it?"],
+            questions);
+        string[] bodies = UpdateBodies("/projects/update");
+        Assert.Contains("\"ForceInstall\":false", bodies[0], StringComparison.Ordinal);
+        Assert.Contains("\"ForceInstall\":true", bodies[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ProgramUpdater_WhenTheLatestVersionIsInstalledAndTheUserRefuses_SucceedsWithoutReinstalling()
+    {
+        // Arrange
+        _environment.WebAgent.Respond(UpdatePath, () => (HttpStatusCode.Conflict, AlreadyInstalledBody));
+        ProgramUpdaterToolCommand sut = await CreateProgramUpdater(_ => false);
+
+        // Act
+        bool result = await sut.Run();
+
+        // Assert
+        Assert.True(result);
+        Assert.Single(UpdateBodies("/projects/update"));
+        Assert.Contains((LogLevel.Information, "Installation skipped"), _logger.Messages);
+    }
+
+    [Fact]
+    public async Task ProgramUpdater_WhenTheLatestVersionIsInstalledAndNothingCanBeAsked_SucceedsWithoutReinstalling()
+    {
+        // Arrange
+        _environment.WebAgent.Respond(UpdatePath, () => (HttpStatusCode.Conflict, AlreadyInstalledBody));
+        ProgramUpdaterToolCommand sut = await CreateProgramUpdater(null);
+
+        // Act
+        bool result = await sut.Run();
+
+        // Assert
+        Assert.True(result);
+        Assert.Single(UpdateBodies("/projects/update"));
+    }
+
+    [Fact]
+    public async Task ServiceUpdater_WhenTheLatestVersionIsInstalledAndTheUserRefuses_StillChecksTheRunningVersions()
+    {
+        // Arrange
+        _environment.WebAgent.Respond(UpdateServicePath, () => (HttpStatusCode.Conflict, AlreadyInstalledBody));
+        _environment.WebAgent.Respond(GetVersionPath, () => (HttpStatusCode.OK, UpdaterTestEnvironment.PackageVersion));
+        _environment.WebAgent.Respond(GetSettingsVersionPath,
+            () => (HttpStatusCode.OK, _environment.UploadedSettingsVersion()));
+        ServiceUpdaterToolCommand sut = await CreateServiceUpdater(_ => false);
+
+        // Act
+        bool result = await sut.Run();
+
+        // Assert
+        Assert.True(result);
+        string[] bodies = UpdateBodies("/projects/updateservice");
+        Assert.Single(bodies);
+        Assert.Contains("\"ForceInstall\":false", bodies[0], StringComparison.Ordinal);
+        Assert.Contains(_environment.WebAgent.Requests, x => x.EndsWith("/getversion/5051/v1", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ServiceUpdater_WhenTheInstallFailsWithAnotherError_DoesNotAsk()
+    {
+        // Arrange
+        _environment.WebAgent.Respond(UpdateServicePath, () => (HttpStatusCode.InternalServerError, string.Empty));
+        bool asked = false;
+        ServiceUpdaterToolCommand sut = await CreateServiceUpdater(_ =>
+        {
+            asked = true;
+            return true;
+        });
+
+        // Act
+        bool result = await sut.Run();
+
+        // Assert
+        Assert.False(result);
+        Assert.False(asked);
+    }
+
+    private string[] UpdateBodies(string pathEnd)
+    {
+        return
+        [
+            .. _environment.WebAgent.Requests
+                .Select((request, index) => (request, body: _environment.WebAgent.Bodies[index]))
+                .Where(x => x.request.EndsWith(pathEnd, StringComparison.Ordinal)).Select(x => x.body)
+        ];
+    }
+
+    private async Task<ProgramUpdaterToolCommand> CreateProgramUpdater(Func<string, bool>? confirmReinstall = null)
     {
         var parameters = await ProgramUpdaterParameters.Create(_logger, _environment.Parameters,
             UpdaterTestEnvironment.ProjectName, _environment.ServerInfo, default);
         Assert.NotNull(parameters);
         return new ProgramUpdaterToolCommand("Test", _logger, _environment.CreateHttpClientFactory(), parameters,
-            new Mock<IParametersManager>().Object, false);
+            new Mock<IParametersManager>().Object, false, confirmReinstall);
     }
 
-    private async Task<ServiceUpdaterToolCommand> CreateServiceUpdater()
+    private async Task<ServiceUpdaterToolCommand> CreateServiceUpdater(Func<string, bool>? confirmReinstall = null)
     {
         var parameters = await ServiceUpdaterParameters.Create(_logger, _environment.Parameters,
             UpdaterTestEnvironment.ProjectName, _environment.ServerInfo);
         Assert.NotNull(parameters);
         return new ServiceUpdaterToolCommand("Test", _logger, _environment.CreateHttpClientFactory(), parameters,
-            new Mock<IParametersManager>().Object, false);
+            new Mock<IParametersManager>().Object, false, confirmReinstall);
     }
 
     private sealed class RecordingLogger : ILogger

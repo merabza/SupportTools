@@ -1,9 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using AppCliTools.CliParameters;
+using AppCliTools.LibDataInput;
 using LibAppInstallWork.Models;
 using LibAppInstallWork.ToolActions;
 using LibAppInstallWork.ToolCommands.AppSettingsEncoder;
@@ -22,14 +24,24 @@ public sealed class ServiceUpdaterToolCommand : ToolCommand
     private const string ActionDescription = "Update App";
     private const string AppSettingsFileName = "appsettings.json";
     private readonly string _appName;
+    private readonly Func<string, bool>? _confirmReinstall;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger _logger;
 
     public ServiceUpdaterToolCommand(string appName, ILogger logger, IHttpClientFactory httpClientFactory,
         ServiceUpdaterParameters programServiceUpdaterParameters, IParametersManager parametersManager,
-        bool useConsole) : base(logger, ActionName, programServiceUpdaterParameters, parametersManager,
-        ActionDescription, useConsole)
+        bool useConsole) : this(appName, logger, httpClientFactory, programServiceUpdaterParameters,
+        parametersManager, useConsole, useConsole ? question => Inputer.InputBool(question, false, false) : null)
     {
+    }
+
+    //გადაინსტალირების კითხვა პარამეტრადაა გამოტანილი, რომ ტესტებმა კონსოლი არ წაიკითხონ; null - კითხვა არ ისმება
+    internal ServiceUpdaterToolCommand(string appName, ILogger logger, IHttpClientFactory httpClientFactory,
+        ServiceUpdaterParameters programServiceUpdaterParameters, IParametersManager parametersManager,
+        bool useConsole, Func<string, bool>? confirmReinstall) : base(logger, ActionName,
+        programServiceUpdaterParameters, parametersManager, ActionDescription, useConsole)
+    {
+        _confirmReinstall = confirmReinstall;
         _appName = appName;
         _logger = logger;
         _httpClientFactory = httpClientFactory;
@@ -110,7 +122,8 @@ public sealed class ServiceUpdaterToolCommand : ToolCommand
             ProgramServiceUpdaterParameters.FileStorageForDownload, projectName, environmentName,
             ProgramServiceUpdaterParameters.ServiceUserName, appSettingsFileName,
             ProgramServiceUpdaterParameters.ServiceDescriptionSignature,
-            ProgramServiceUpdaterParameters.ProjectDescription, portsToOpen, UseConsole);
+            ProgramServiceUpdaterParameters.ProjectDescription, portsToOpen,
+            programPublisherParameters.ServerInfo.SpaEnvMode, false, _confirmReinstall, UseConsole);
         if (!await installProgramAction.Run(cancellationToken))
         {
             _logger.LogError("project {ProjectName}/{EnvironmentName} was not updated", projectName, environmentName);

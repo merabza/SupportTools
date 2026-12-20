@@ -140,11 +140,12 @@ internal sealed class UpdaterTestEnvironment : IDisposable
         GitTestRepositories.DeleteFolder(_tempFolder);
     }
 
-    //a package of this server, built an hour after now (so after the last commit), holding xunit's DLL as the main DLL
+    //a package of the project's runtime (no server name), built an hour after now (so after the last commit), holding
+    //xunit's DLL as the main DLL
     public string AddPackage()
     {
         string fileName =
-            $"{ServerName}-{EnvironmentName}-{ProjectName}-{Runtime}-{DateTime.Now.AddHours(1).ToString(DateMask, CultureInfo.InvariantCulture)}.zip";
+            $"{ProjectName}-{Runtime}-{DateTime.Now.AddHours(1).ToString(DateMask, CultureInfo.InvariantCulture)}.zip";
         using ZipArchive archive = ZipFile.Open(Path.Combine(ExchangeFolder, fileName), ZipArchiveMode.Create);
         archive.CreateEntryFromFile(typeof(FactAttribute).Assembly.Location, $"{ProjectName}.dll");
         return fileName;
@@ -185,24 +186,30 @@ internal sealed class UpdaterTestEnvironment : IDisposable
 
         public List<string> Requests { get; } = [];
 
+        //the bodies of the requests, in the order of Requests (empty when there is none)
+        public List<string> Bodies { get; } = [];
+
         public void Respond(string methodAndPathEnd, Func<(HttpStatusCode, string)> response)
         {
             _responses[methodAndPathEnd] = response;
         }
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
             string requestText = $"{request.Method} {request.RequestUri!.AbsolutePath}";
             Requests.Add(requestText);
+            Bodies.Add(request.Content is null
+                ? string.Empty
+                : await request.Content.ReadAsStringAsync(cancellationToken));
             (HttpStatusCode statusCode, string body) = _responses
                 .Where(x => requestText.StartsWith(x.Key.Split(' ')[0] + " ", StringComparison.Ordinal) &&
                             requestText.EndsWith(x.Key.Split(' ')[1], StringComparison.Ordinal)).Select(x => x.Value())
                 .DefaultIfEmpty((HttpStatusCode.NotFound, string.Empty)).First();
-            return Task.FromResult(new HttpResponseMessage(statusCode)
+            return new HttpResponseMessage(statusCode)
             {
                 RequestMessage = request, Content = new StringContent(body, Encoding.UTF8, "text/plain")
-            });
+            };
         }
     }
 }

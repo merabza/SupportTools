@@ -130,8 +130,7 @@ public sealed class ProgramPublisherParameters : IParameters
                 mainProjectFileName, serverInfo, supportToolsParameters.PublisherWorkFolder,
                 supportToolsParameters.GetUploadTempExtensionOrDefault(), parametersFileDateMask, fileStorageForUpload,
                 smartSchemaForExchange, smartSchemaForLocal, project.RedundantFileNames,
-                BuiltPackageReuseParameters.Create(supportToolsParameters, projectName, project, serverInfo,
-                    server.Runtime, gitProjects));
+                BuiltPackageReuseParameters.Create(supportToolsParameters, projectName, project, gitProjects));
 
             return programPublisherParameters;
         }

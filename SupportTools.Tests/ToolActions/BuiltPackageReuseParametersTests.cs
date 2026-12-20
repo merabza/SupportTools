@@ -31,27 +31,6 @@ public sealed class BuiltPackageReuseParametersTests : IDisposable
     }
 
     [Fact]
-    public void Create_WhenCalled_TakesTheServersWithTheSameRuntimeAndSpaEnvMode()
-    {
-        // Arrange
-        SupportToolsParameters parameters = CreateParameters(
-            ("own", new ServerInfoModel { ServerName = "Srv", EnvironmentName = "Prod", SpaEnvMode = " " }),
-            ("sameNoMode", new ServerInfoModel { ServerName = "Linux2", EnvironmentName = "Test" }),
-            ("otherMode", new ServerInfoModel { ServerName = "Linux2", EnvironmentName = "Dev", SpaEnvMode = "dev" }),
-            ("otherRuntime", new ServerInfoModel { ServerName = "Win", EnvironmentName = "Prod" }),
-            ("unknownServer", new ServerInfoModel { ServerName = "Gone", EnvironmentName = "Prod" }),
-            ("noEnvironment", new ServerInfoModel { ServerName = "Linux2" }));
-        ProjectModel project = parameters.Projects[ProjectName];
-
-        // Act
-        var result = BuiltPackageReuseParameters.Create(parameters, ProjectName, project, project.ServerInfos["own"],
-            "linux-x64", LibGitData.Models.GitProjects.Create(null, parameters.GitProjects));
-
-        // Assert
-        Assert.Equal(["Srv-Prod", "Linux2-Test"], result.ServerEnvironmentPrefixes);
-    }
-
-    [Fact]
     public void Create_WhenCalled_ListsTheFolderOfEveryGitOfTheProject()
     {
         // Arrange
@@ -59,8 +38,8 @@ public sealed class BuiltPackageReuseParametersTests : IDisposable
         ProjectModel project = parameters.Projects[ProjectName];
 
         // Act
-        var result = BuiltPackageReuseParameters.Create(parameters, ProjectName, project, new ServerInfoModel(),
-            "linux-x64", LibGitData.Models.GitProjects.Create(null, parameters.GitProjects));
+        var result = BuiltPackageReuseParameters.Create(parameters, ProjectName, project,
+            LibGitData.Models.GitProjects.Create(null, parameters.GitProjects));
 
         // Assert
         Assert.Null(result.GitFoldersError);
@@ -78,8 +57,8 @@ public sealed class BuiltPackageReuseParametersTests : IDisposable
         project.GitProjectNames.Add("Front");
 
         // Act
-        var result = BuiltPackageReuseParameters.Create(parameters, ProjectName, project, new ServerInfoModel(),
-            "linux-x64", LibGitData.Models.GitProjects.Create(null, parameters.GitProjects));
+        var result = BuiltPackageReuseParameters.Create(parameters, ProjectName, project,
+            LibGitData.Models.GitProjects.Create(null, parameters.GitProjects));
 
         // Assert
         Assert.Equal("GitProjects has no AppFront, the folder of git Front is not known", result.GitFoldersError);
@@ -100,8 +79,8 @@ public sealed class BuiltPackageReuseParametersTests : IDisposable
         project.GitProjectNames.Add("Front");
 
         // Act
-        var result = BuiltPackageReuseParameters.Create(parameters, ProjectName, project, new ServerInfoModel(),
-            "linux-x64", LibGitData.Models.GitProjects.Create(null, parameters.GitProjects));
+        var result = BuiltPackageReuseParameters.Create(parameters, ProjectName, project,
+            LibGitData.Models.GitProjects.Create(null, parameters.GitProjects));
 
         // Assert
         Assert.Null(result.GitFoldersError);
@@ -117,8 +96,8 @@ public sealed class BuiltPackageReuseParametersTests : IDisposable
         project.GitProjectNames.Add("Unknown");
 
         // Act
-        var result = BuiltPackageReuseParameters.Create(parameters, ProjectName, project, new ServerInfoModel(),
-            "linux-x64", LibGitData.Models.GitProjects.Create(null, parameters.GitProjects));
+        var result = BuiltPackageReuseParameters.Create(parameters, ProjectName, project,
+            LibGitData.Models.GitProjects.Create(null, parameters.GitProjects));
 
         // Assert
         Assert.Equal("git Unknown has no folder name", result.GitFoldersError);
@@ -133,8 +112,8 @@ public sealed class BuiltPackageReuseParametersTests : IDisposable
         parameters.Projects[ProjectName] = project;
 
         // Act
-        var result = BuiltPackageReuseParameters.Create(parameters, ProjectName, project, new ServerInfoModel(),
-            "linux-x64", LibGitData.Models.GitProjects.Create(null, parameters.GitProjects));
+        var result = BuiltPackageReuseParameters.Create(parameters, ProjectName, project,
+            LibGitData.Models.GitProjects.Create(null, parameters.GitProjects));
 
         // Assert
         Assert.Equal("the gits folder of the project is not known", result.GitFoldersError);
@@ -149,32 +128,21 @@ public sealed class BuiltPackageReuseParametersTests : IDisposable
         parameters.Projects[ProjectName] = project;
 
         // Act
-        var result = BuiltPackageReuseParameters.Create(parameters, ProjectName, project, new ServerInfoModel(),
-            "linux-x64", LibGitData.Models.GitProjects.Create(null, parameters.GitProjects));
+        var result = BuiltPackageReuseParameters.Create(parameters, ProjectName, project,
+            LibGitData.Models.GitProjects.Create(null, parameters.GitProjects));
 
         // Assert
         Assert.Equal("the project has no gits", result.GitFoldersError);
     }
 
-    private static SupportToolsParameters CreateParameters(
-        params (string Key, ServerInfoModel ServerInfo)[] serverInfos)
+    private static SupportToolsParameters CreateParameters()
     {
         var project = new ProjectModel { ProjectFolderName = ProjectFolder, GitProjectNames = ["App", "Lib", "App"] };
-        foreach ((string key, ServerInfoModel serverInfo) in serverInfos)
-        {
-            project.ServerInfos[key] = serverInfo;
-        }
 
         return new SupportToolsParameters
         {
             GitExecutablePath = @"C:\git\git.exe",
             Projects = new Dictionary<string, ProjectModel> { [ProjectName] = project },
-            Servers = new Dictionary<string, ServerDataModel>
-            {
-                ["Srv"] = new() { Runtime = "linux-x64" },
-                ["Linux2"] = new() { Runtime = "LINUX-X64" },
-                ["Win"] = new() { Runtime = "win-x64" }
-            },
             Gits = new Dictionary<string, GitDataModel>
             {
                 ["App"] = new() { GitProjectFolderName = "App" },

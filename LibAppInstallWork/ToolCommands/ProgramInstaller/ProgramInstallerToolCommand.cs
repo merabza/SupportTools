@@ -71,7 +71,7 @@ public sealed class ProgramInstallerToolCommand : ToolCommand
                 Parameters.InstallerBaseParameters, Parameters.ProgramArchiveDateMask,
                 Parameters.ProgramArchiveExtension, Parameters.ParametersFileDateMask,
                 Parameters.ParametersFileExtension, Parameters.FileStorageForExchange, Parameters.ProjectName,
-                Parameters.ServerInfo.EnvironmentName, _useConsole);
+                Parameters.ServerInfo.EnvironmentName, Parameters.ServerInfo.SpaEnvMode, true, null, _useConsole);
 
             return await installProgramAction.Run(cancellationToken);
         }
@@ -104,7 +104,7 @@ public sealed class ProgramInstallerToolCommand : ToolCommand
             Parameters.ParametersFileDateMask, Parameters.ParametersFileExtension, Parameters.FileStorageForExchange,
             projectName, Parameters.ServerInfo.EnvironmentName, Parameters.ServiceUserName,
             Parameters.EncodedJsonFileName, Parameters.ServiceDescriptionSignature, Parameters.ProjectDescription,
-            portsToOpen, UseConsole);
+            portsToOpen, Parameters.ServerInfo.SpaEnvMode, true, null, UseConsole);
         if (!await installServiceAction.Run(cancellationToken))
         {
             _logger.LogError("project {ProjectName}/{EnvironmentName} was not updated", projectName, environmentName);

@@ -17,8 +17,8 @@ using Xunit;
 
 namespace SupportTools.Tests.ToolActions;
 
-//Program Updater: a package of a server with the same runtime and SPA env mode that is newer than the last commit of
-//the project's gits is used instead of a new build. The gits are real throwaway repositories, the exchange storage is
+//Program Updater: a package of the same runtime and SPA env mode (its name has no server) that is newer than the last
+//commit of the project's gits is used instead of a new build and a new upload. The gits are real throwaway repositories, the exchange storage is
 //a local folder and the package holds a real assembly (xunit's) under the main project's DLL name
 [Collection(ConsoleCaptureCollection.Name)]
 public sealed class CreatePackageAndUploadReuseTests : IDisposable
@@ -26,8 +26,6 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
     private const string DateMask = "yyyyMMddHHmmssfff";
     private const string Runtime = "linux-x64";
     private const string ProjectName = "MyApp";
-    private const string OwnServerEnvironment = "Srv-Prod";
-    private const string OtherServerEnvironment = "Other-Test";
     private readonly StringWriter _consoleOutput = new(CultureInfo.InvariantCulture);
 
     private readonly string _exchangeFolder;
@@ -72,7 +70,7 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
     public async Task Run_WhenTheOwnPackageIsNewerThanTheLastCommit_SkipsTheBuild()
     {
         // Arrange
-        string package = AddPackage(OwnServerEnvironment, DateTime.Now.AddHours(1));
+        string package = AddPackage(DateTime.Now.AddHours(1));
         CreatePackageAndUpload sut = Create(Reuse());
 
         // Act
@@ -86,42 +84,14 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
         Assert.Empty(Directory.GetFileSystemEntries(_workFolder));
         Assert.Contains(_logger.Messages,
             x => x.Message.StartsWith($"Package {package} (version {ExpectedVersion})", StringComparison.Ordinal) &&
-                 x.Message.EndsWith("build skipped", StringComparison.Ordinal));
+                 x.Message.EndsWith("build and upload skipped", StringComparison.Ordinal));
     }
 
     [Fact]
-    public async Task Run_WhenAnotherServersPackageIsTheNewest_UploadsItUnderThisServersNameWithItsDate()
+    public async Task Run_WhenThePackageHasAnotherSpaEnvMode_Builds()
     {
         // Arrange
-        DateTime packageTime = DateTime.Now.AddHours(1);
-        string oldOwnPackage = AddPackage(OwnServerEnvironment, DateTime.Now.AddDays(-3));
-        string otherPackage = AddPackage(OtherServerEnvironment, packageTime);
-        CreatePackageAndUpload sut = Create(Reuse(OwnServerEnvironment, OtherServerEnvironment));
-
-        // Act
-        bool result = await sut.Run();
-
-        // Assert
-        Assert.True(result);
-        Assert.Empty(_publishCalls);
-        Assert.Equal(ExpectedVersion, sut.AssemblyVersion);
-        string copy = PackageName(OwnServerEnvironment, packageTime);
-        string?[] files = [.. Directory.GetFiles(_exchangeFolder).Select(Path.GetFileName)];
-        Assert.Contains(copy, files);
-        Assert.Contains(otherPackage, files);
-        //the old package of this server is pruned by the exchange smart schema
-        Assert.DoesNotContain(oldOwnPackage, files);
-        Assert.Contains((LogLevel.Information, $"Uploading {otherPackage} as {copy}..."), _logger.Messages);
-        Assert.Equal(await File.ReadAllBytesAsync(Path.Combine(_exchangeFolder, otherPackage)),
-            await File.ReadAllBytesAsync(Path.Combine(_exchangeFolder, copy)));
-        Assert.Empty(Directory.GetFileSystemEntries(_workFolder));
-    }
-
-    [Fact]
-    public async Task Run_WhenTheNewestPackageBelongsToAServerThatIsNotACandidate_Builds()
-    {
-        // Arrange
-        AddPackage(OtherServerEnvironment, DateTime.Now.AddHours(1));
+        AddPackage(DateTime.Now.AddHours(1), spaEnvMode: "dev");
 
         // Act
         bool result = await Create(Reuse()).Run();
@@ -130,16 +100,55 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
         Assert.True(result);
         Assert.Single(_publishCalls);
         Assert.Contains(
-            (LogLevel.Information,
-                "Building the package: no package of a server with the same runtime and SPA env mode"),
+            (LogLevel.Information, "Building the package: no package with the same runtime and SPA env mode"),
             _logger.Messages);
+    }
+
+    [Fact]
+    public async Task Run_WhenThePackageHasTheServersSpaEnvMode_SkipsTheBuild()
+    {
+        // Arrange
+        string package = AddPackage(DateTime.Now.AddHours(1), spaEnvMode: "dev");
+        AddPackage(DateTime.Now.AddHours(2));
+
+        // Act
+        bool result = await Create(Reuse(), spaEnvMode: " dev ").Run();
+
+        // Assert
+        Assert.True(result);
+        Assert.Empty(_publishCalls);
+        Assert.Contains(_logger.Messages,
+            x => x.Message.StartsWith($"Package {package} ", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Run_WhenOnlyAPackageNamedAfterTheServerExists_Builds()
+    {
+        // Arrange
+        string oldName =
+            $"Srv-Prod-{ProjectName}-{Runtime}-{DateTime.Now.AddHours(1).ToString(DateMask, CultureInfo.InvariantCulture)}.zip";
+        await using (ZipArchive archive =
+                     await ZipFile.OpenAsync(Path.Combine(_exchangeFolder, oldName), ZipArchiveMode.Create))
+        {
+            await archive.CreateEntryFromFileAsync(AssemblyFile, $"{ProjectName}.dll");
+        }
+
+        // Act
+        bool result = await Create(Reuse()).Run();
+
+        // Assert
+        Assert.True(result);
+        Assert.Single(_publishCalls);
+        string?[] files = [.. Directory.GetFiles(_exchangeFolder).Select(Path.GetFileName)];
+        Assert.Contains(oldName, files);
+        Assert.Contains(files, x => x!.StartsWith($"{ProjectName}-{Runtime}-", StringComparison.Ordinal));
     }
 
     [Fact]
     public async Task Run_WhenTheCodeWasCommittedAfterThePackage_Builds()
     {
         // Arrange
-        string package = AddPackage(OwnServerEnvironment, DateTime.Now.AddHours(-1));
+        string package = AddPackage(DateTime.Now.AddHours(-1));
         CreatePackageAndUpload sut = Create(Reuse());
 
         // Act
@@ -158,7 +167,7 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
     public async Task Run_WhenAGitHasUncommittedChanges_Builds()
     {
         // Arrange
-        AddPackage(OwnServerEnvironment, DateTime.Now.AddHours(1));
+        AddPackage(DateTime.Now.AddHours(1));
         await File.WriteAllTextAsync(Path.Combine(_gitFolder, "new.txt"), "x");
 
         // Act
@@ -175,12 +184,11 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
     public async Task Run_WhenAGitFolderIsMissing_Builds()
     {
         // Arrange
-        AddPackage(OwnServerEnvironment, DateTime.Now.AddHours(1));
+        AddPackage(DateTime.Now.AddHours(1));
         string missingFolder = Path.Combine(_tempFolder, "Missing");
 
         // Act
-        bool result = await Create(new BuiltPackageReuseParameters([OwnServerEnvironment], [_gitFolder, missingFolder],
-            null, null)).Run();
+        bool result = await Create(new BuiltPackageReuseParameters([_gitFolder, missingFolder], null, null)).Run();
 
         // Assert
         Assert.True(result);
@@ -193,12 +201,11 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
     public async Task Run_WhenTheGitFoldersAreNotKnown_Builds()
     {
         // Arrange
-        AddPackage(OwnServerEnvironment, DateTime.Now.AddHours(1));
+        AddPackage(DateTime.Now.AddHours(1));
 
         // Act
         bool result =
-            await Create(new BuiltPackageReuseParameters([OwnServerEnvironment], [], "the project has no gits", null))
-                .Run();
+            await Create(new BuiltPackageReuseParameters([], "the project has no gits", null)).Run();
 
         // Assert
         Assert.True(result);
@@ -210,7 +217,7 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
     public async Task Run_WhenThePackageHasNoMainDll_Builds()
     {
         // Arrange
-        string package = AddPackage(OwnServerEnvironment, DateTime.Now.AddHours(1), "Other.dll");
+        string package = AddPackage(DateTime.Now.AddHours(1), "Other.dll");
 
         // Act
         bool result = await Create(Reuse()).Run();
@@ -230,7 +237,7 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
         await File.WriteAllTextAsync(_projectFileName,
             "<Project><PropertyGroup><AssemblyName>Named</AssemblyName></PropertyGroup></Project>");
         GitTestRepositories.RunGit("-C", _gitFolder, "commit", "-am", "Named");
-        AddPackage(OwnServerEnvironment, DateTime.Now.AddHours(1), "Named.dll");
+        AddPackage(DateTime.Now.AddHours(1), "Named.dll");
         CreatePackageAndUpload sut = Create(Reuse());
 
         // Act
@@ -246,7 +253,7 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
     public async Task Run_WithoutReuseParameters_AlwaysBuilds()
     {
         // Arrange
-        AddPackage(OwnServerEnvironment, DateTime.Now.AddHours(1));
+        AddPackage(DateTime.Now.AddHours(1));
 
         // Act
         bool result = await Create(null).Run();
@@ -301,45 +308,13 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
     }
 
     [Fact]
-    public async Task Run_WhenALaterCandidateHasNoPackage_KeepsTheEarlierCandidatesPackage()
-    {
-        // Arrange
-        string package = AddPackage(OwnServerEnvironment, DateTime.Now.AddHours(1));
-        CreatePackageAndUpload sut = Create(Reuse(OwnServerEnvironment, OtherServerEnvironment));
-
-        // Act
-        bool result = await sut.Run();
-
-        // Assert
-        Assert.True(result);
-        Assert.Empty(_publishCalls);
-        Assert.Equal([package], Directory.GetFiles(_exchangeFolder).Select(Path.GetFileName));
-    }
-
-    [Fact]
-    public async Task Run_WhenTwoCandidatesHaveAPackageOfTheSameDate_TakesTheFirstOne()
-    {
-        // Arrange
-        DateTime packageTime = DateTime.Now.AddHours(1);
-        AddPackage(OwnServerEnvironment, packageTime);
-        AddPackage(OtherServerEnvironment, packageTime);
-
-        // Act
-        bool result = await Create(Reuse(OwnServerEnvironment, OtherServerEnvironment)).Run();
-
-        // Assert
-        Assert.True(result);
-        Assert.DoesNotContain(_logger.Messages, x => x.Message.StartsWith("Uploading", StringComparison.Ordinal));
-    }
-
-    [Fact]
     public async Task Run_WhenThePackageIsAsOldAsTheLastCommit_Builds()
     {
         // Arrange
         long commitSeconds = long.Parse(
             GitTestRepositories.RunGit("-C", _gitFolder, "log", "-1", "--format=%ct").Trim(),
             CultureInfo.InvariantCulture);
-        AddPackage(OwnServerEnvironment, DateTimeOffset.FromUnixTimeSeconds(commitSeconds).LocalDateTime);
+        AddPackage(DateTimeOffset.FromUnixTimeSeconds(commitSeconds).LocalDateTime);
 
         // Act
         bool result = await Create(Reuse()).Run();
@@ -350,45 +325,10 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
     }
 
     [Fact]
-    public async Task Run_WhenTheWorkFolderHoldsAnOldCopyUnderThisServersName_ReplacesIt()
-    {
-        // Arrange
-        DateTime packageTime = DateTime.Now.AddHours(1);
-        AddPackage(OtherServerEnvironment, packageTime);
-        Directory.CreateDirectory(_workFolder);
-        await File.WriteAllTextAsync(Path.Combine(_workFolder, PackageName(OwnServerEnvironment, packageTime)), "old");
-
-        // Act
-        bool result = await Create(Reuse(OwnServerEnvironment, OtherServerEnvironment)).Run();
-
-        // Assert
-        Assert.True(result);
-        Assert.Empty(_publishCalls);
-        Assert.Empty(Directory.GetFileSystemEntries(_workFolder));
-    }
-
-    [Fact]
-    public async Task Run_WhenTheCopyCannotBeUploaded_Builds()
-    {
-        // Arrange
-        DateTime packageTime = DateTime.Now.AddHours(1);
-        AddPackage(OtherServerEnvironment, packageTime);
-        string copy = PackageName(OwnServerEnvironment, packageTime);
-        Directory.CreateDirectory(Path.Combine(_exchangeFolder, copy));
-
-        // Act
-        await Create(Reuse(OwnServerEnvironment, OtherServerEnvironment)).Run();
-
-        // Assert
-        Assert.Single(_publishCalls);
-        Assert.Contains((LogLevel.Warning, $"Building the package: cannot upload {copy}"), _logger.Messages);
-    }
-
-    [Fact]
     public async Task Run_WhenThePackageCannotBeDownloaded_Builds()
     {
         // Arrange
-        string package = AddPackage(OwnServerEnvironment, DateTime.Now.AddHours(1));
+        string package = AddPackage(DateTime.Now.AddHours(1));
         await using (new FileStream(Path.Combine(_exchangeFolder, package), FileMode.Open, FileAccess.Read,
                          FileShare.None))
         {
@@ -422,7 +362,7 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
     public async Task Run_WhenThePackagesDllIsNotAnAssembly_Builds()
     {
         // Arrange
-        string fileName = PackageName(OwnServerEnvironment, DateTime.Now.AddHours(1));
+        string fileName = PackageName(DateTime.Now.AddHours(1));
         await using (ZipArchive archive =
                      await ZipFile.OpenAsync(Path.Combine(_exchangeFolder, fileName), ZipArchiveMode.Create))
         {
@@ -446,7 +386,7 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
         await File.WriteAllTextAsync(_projectFileName,
             "<Project><PropertyGroup><AssemblyName> </AssemblyName></PropertyGroup></Project>");
         GitTestRepositories.RunGit("-C", _gitFolder, "commit", "-am", "Blank");
-        AddPackage(OwnServerEnvironment, DateTime.Now.AddHours(1));
+        AddPackage(DateTime.Now.AddHours(1));
         CreatePackageAndUpload sut = Create(Reuse());
 
         // Act
@@ -516,22 +456,23 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
         Assert.Equal(0, git.ExitCode);
     }
 
-    private static BuiltPackageReuseParameters Reuse(params string[] serverEnvironments)
+    private static BuiltPackageReuseParameters Reuse()
     {
-        return new BuiltPackageReuseParameters(
-            serverEnvironments.Length == 0 ? [OwnServerEnvironment] : serverEnvironments, [], null, null);
+        return new BuiltPackageReuseParameters([], null, null);
     }
 
-    private CreatePackageAndUpload Create(BuiltPackageReuseParameters? reuse, string? exchangeFolder = null)
+    private CreatePackageAndUpload Create(BuiltPackageReuseParameters? reuse, string? exchangeFolder = null,
+        string? spaEnvMode = null)
     {
         //the git folders of the test repository, unless the test gives its own
         if (reuse is { GitFolders.Count: 0, GitFoldersError: null })
         {
-            reuse = new BuiltPackageReuseParameters(reuse.ServerEnvironmentPrefixes, [_gitFolder], null, null);
+            reuse = new BuiltPackageReuseParameters([_gitFolder], null, null);
         }
 
         return new CreatePackageAndUpload(_logger, ProjectName, _projectFileName,
-            new ServerInfoModel { ServerName = "Srv", EnvironmentName = "Prod" }, _workFolder, DateMask, Runtime, [],
+            new ServerInfoModel { ServerName = "Srv", EnvironmentName = "Prod", SpaEnvMode = spaEnvMode }, _workFolder,
+            DateMask, Runtime, [],
             "up", new FileStorageData { FileStoragePath = exchangeFolder ?? _exchangeFolder }, new SmartSchema(),
             new SmartSchema
             {
@@ -540,15 +481,15 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
             }, _ => false, Publish, reuse);
     }
 
-    private static string PackageName(string serverEnvironment, DateTime time)
+    private static string PackageName(DateTime time, string? spaEnvMode = null)
     {
-        return
-            $"{serverEnvironment}-{ProjectName}-{Runtime}-{time.ToString(DateMask, CultureInfo.InvariantCulture)}.zip";
+        string spaPart = spaEnvMode is null ? string.Empty : $"{spaEnvMode}-";
+        return $"{ProjectName}-{Runtime}-{spaPart}{time.ToString(DateMask, CultureInfo.InvariantCulture)}.zip";
     }
 
-    private string AddPackage(string serverEnvironment, DateTime time, string dllName = $"{ProjectName}.dll")
+    private string AddPackage(DateTime time, string dllName = $"{ProjectName}.dll", string? spaEnvMode = null)
     {
-        string fileName = PackageName(serverEnvironment, time);
+        string fileName = PackageName(time, spaEnvMode);
         using ZipArchive archive = ZipFile.Open(Path.Combine(_exchangeFolder, fileName), ZipArchiveMode.Create);
         archive.CreateEntryFromFile(AssemblyFile, dllName);
         archive.CreateEntry("appsettings.json");

@@ -19,6 +19,7 @@ using SupportToolsData.Models;
 using SystemTools.BackgroundTasks;
 using SystemTools.SystemToolsShared;
 using ToolsManagement.FileManagersMain;
+using ToolsManagement.Installer;
 
 // ReSharper disable ConvertToPrimaryConstructor
 
@@ -129,12 +130,10 @@ public sealed class CreatePackageAndUpload : ToolAction
 
         string datePart = DateTime.Now.ToString(_dateMask, CultureInfo.InvariantCulture);
         //სახელის შექმნა output ფოლდერისათვის
-        string outputFolderName =
-            $"{_serverInfo.ServerName}-{_serverInfo.EnvironmentName}-{_projectName}-{_runtime}-{datePart}";
+        string outputFolderName = $"{PackagePrefix}{datePart}";
         string outputFolderPath = Path.Combine(_workFolder, outputFolderName);
         //სახელის შექმნა ZIP ფაილისათვის
-        string zipFileName =
-            $"{_serverInfo.ServerName}-{_serverInfo.EnvironmentName}-{_projectName}-{_runtime}-{datePart}{archiveFileExtension}";
+        string zipFileName = $"{PackagePrefix}{datePart}{archiveFileExtension}";
         string zipFileFullName = Path.Combine(_workFolder, zipFileName);
 
         //შევამოწმოთ შემთხვევით ხომ არ არსებობს output ფოლდერი
@@ -293,9 +292,7 @@ public sealed class CreatePackageAndUpload : ToolAction
         //ამ სიიდან ზედმეტი ფაილების დადგენა და წაშლა
         //ზედმეტად ფაილი შეიძლება ჩაითვალოს, თუ ფაილების რაოდენობა მეტი იქნება მაქსიმუმზე
         //წაიშლება უძველესი ფაილები, მანამ სანამ რაოდენობა არ გაუტოლდება მაქსიმუმს
-        exchangeFileManager.RemoveRedundantFiles(
-            $"{_serverInfo.ServerName}-{_serverInfo.EnvironmentName}-{_projectName}-{_runtime}-", _dateMask,
-            archiveFileExtension, _uploadSmartSchema);
+        exchangeFileManager.RemoveRedundantFiles(PackagePrefix, _dateMask, archiveFileExtension, _uploadSmartSchema);
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation("Deleting {ZipFileFullName} file...", zipFileFullName);
@@ -306,18 +303,15 @@ public sealed class CreatePackageAndUpload : ToolAction
 
         FileManager? workFileManager = FileManagersFactory.CreateFileManager(true, _logger, _workFolder);
 
-        workFileManager?.RemoveRedundantFiles(
-            $"{_serverInfo.ServerName}-{_serverInfo.EnvironmentName}-{_projectName}-{_runtime}-", _dateMask,
-            archiveFileExtension, _smartSchemaForLocal);
+        workFileManager?.RemoveRedundantFiles(PackagePrefix, _dateMask, archiveFileExtension, _smartSchemaForLocal);
 
         return true;
     }
 
-    //Program Updater: თუ ამავე runtime-ისა და SpaEnvMode-ის რომელიმე სერვერ-გარემოსთვის უკვე დაბილდული პაკეტი
-    //(ფაილსაცავში ყველაზე ახალი) პროექტის git-ების ბოლო commit-ზე ახალია და დაუკომიტებელი ცვლილებები არ არის,
-    //ბილდი აღარ კეთდება. სხვა სერვერის პაკეტი ამ სერვერის სახელით, იმავე თარიღით იტვირთება, რადგან ინსტალერი
-    //მხოლოდ თავისი სერვერის სახელიან ფაილს იღებს. AssemblyVersion (ვერსიის შემოწმებისთვის) პაკეტის DLL-იდან იკითხება.
-    //false - პაკეტი თავიდან უნდა დაიბილდოს
+    //Program Updater: თუ ამავე runtime-ისა და SpaEnvMode-ის უკვე დაბილდული პაკეტი (ფაილსაცავში ყველაზე ახალი)
+    //პროექტის git-ების ბოლო commit-ზე ახალია და დაუკომიტებელი ცვლილებები არ არის, ბილდი და ატვირთვა აღარ კეთდება:
+    //პაკეტის სახელში სერვერის სახელი არ არის, ამიტომ ერთი ატვირთული პაკეტი ყველა სერვერს ემსახურება.
+    //AssemblyVersion (ვერსიის შემოწმებისთვის) პაკეტის DLL-იდან იკითხება. false - პაკეტი თავიდან უნდა დაიბილდოს
     private bool TryReuseBuiltPackage(BuiltPackageReuseParameters reuse, string archiveFileExtension)
     {
         string? reason = reuse.GitFoldersError;
@@ -347,24 +341,13 @@ public sealed class CreatePackageAndUpload : ToolAction
             return false;
         }
 
-        (string Prefix, BuFileInfo File)? newest = null;
-        foreach (string prefix in reuse.ServerEnvironmentPrefixes.Select(PackagePrefix))
+        BuFileInfo? package = exchangeFileManager.GetLastFileInfo(PackagePrefix, _dateMask, archiveFileExtension);
+        if (package is null)
         {
-            BuFileInfo? last = exchangeFileManager.GetLastFileInfo(prefix, _dateMask, archiveFileExtension);
-            if (last is not null && (newest is null || last.FileDateTime > newest.Value.File.FileDateTime))
-            {
-                newest = (prefix, last);
-            }
-        }
-
-        if (newest is not { } found)
-        {
-            _logger.LogInformation(
-                "Building the package: no package of a server with the same runtime and SPA env mode");
+            _logger.LogInformation("Building the package: no package with the same runtime and SPA env mode");
             return false;
         }
 
-        (string packagePrefix, BuFileInfo package) = found;
         if (package.FileDateTime <= lastCommitTime)
         {
             if (_logger.IsEnabled(LogLevel.Information))
@@ -394,33 +377,11 @@ public sealed class CreatePackageAndUpload : ToolAction
                 return false;
             }
 
-            string ownPrefix = PackagePrefix($"{_serverInfo.ServerName}-{_serverInfo.EnvironmentName}");
-            if (!string.Equals(packagePrefix, ownPrefix, StringComparison.OrdinalIgnoreCase))
-            {
-                string ownFileName = ownPrefix + package.FileName[packagePrefix.Length..];
-                string ownFileFullName = Path.Combine(_workFolder, ownFileName);
-                File.Move(localFileFullName, ownFileFullName, true);
-                localFileFullName = ownFileFullName;
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation("Uploading {FileName} as {OwnFileName}...", package.FileName, ownFileName);
-                }
-
-                if (!exchangeFileManager.UploadFile(ownFileName, _uploadTempExtension))
-                {
-                    _logger.LogWarning("Building the package: cannot upload {OwnFileName}", ownFileName);
-                    return false;
-                }
-
-                exchangeFileManager.RemoveRedundantFiles(ownPrefix, _dateMask, archiveFileExtension,
-                    _uploadSmartSchema);
-            }
-
             AssemblyVersion = assemblyVersion;
             if (_logger.IsEnabled(LogLevel.Information))
             {
                 _logger.LogInformation(
-                    "Package {FileName} (version {AssemblyVersion}) is newer than the last commit ({LastCommitTime}), build skipped",
+                    "Package {FileName} (version {AssemblyVersion}) is newer than the last commit ({LastCommitTime}), build and upload skipped",
                     package.FileName, assemblyVersion, lastCommitTime);
             }
 
@@ -432,10 +393,8 @@ public sealed class CreatePackageAndUpload : ToolAction
         }
     }
 
-    private string PackagePrefix(string serverEnvironmentPrefix)
-    {
-        return $"{serverEnvironmentPrefix}-{_projectName}-{_runtime}-";
-    }
+    //{ProjectName}-{Runtime}-[{SpaEnvMode}-]: სერვერისა და გარემოს სახელის გარეშე
+    private string PackagePrefix => ProgramArchiveName.GetPrefix(_projectName, _runtime, _serverInfo.SpaEnvMode);
 
     //მთავარი პროექტის DLL-ის ვერსია პაკეტიდან; null, როცა DLL არ არის ან არ იკითხება
     private string? ReadAssemblyVersion(string zipFileFullName)
