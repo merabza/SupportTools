@@ -45,6 +45,8 @@ public static class ToolNames
                 "Restore Database From File Storage to New Database",
             EProjectServerTools.HtmlUpdater => "Update Html",
             EProjectServerTools.HtmlDownloader => "Download Html",
+            EProjectServerTools.MaintenancePageTurnOn => "Turn On Maintenance Page",
+            EProjectServerTools.MaintenancePageTurnOff => "Turn Off Maintenance Page",
             _ => throw new ArgumentOutOfRangeException(nameof(tool), tool, null)
         };
     }

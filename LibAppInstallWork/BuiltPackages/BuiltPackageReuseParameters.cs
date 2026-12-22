@@ -47,7 +47,9 @@ public sealed class BuiltPackageReuseParameters
         }
 
         List<string> folders = [];
-        foreach (string gitName in project.GitProjectNames)
+        //დროებითი გვერდის git-ი პაკეტში არ შედის, ამიტომ მისი ცვლილება თავიდან აბილდვას არ იწვევს
+        foreach (string gitName in project.GitProjectNames.Where(x =>
+                     !string.Equals(x, project.MaintenanceGitName, StringComparison.OrdinalIgnoreCase)))
         {
             string? folderName = supportToolsParameters.Gits.GetValueOrDefault(gitName)?.GitProjectFolderName;
             if (string.IsNullOrWhiteSpace(folderName))

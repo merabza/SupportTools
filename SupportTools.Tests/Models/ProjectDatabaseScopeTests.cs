@@ -55,6 +55,20 @@ public sealed class ProjectDatabaseScopeTests
         Assert.Equal(expected, project.IsToolVisible(EProjectServerTools.HtmlDownloader));
     }
 
+    [Theory]
+    [InlineData(EProjectType.Standard, false)]
+    [InlineData(EProjectType.IsService, true)]
+    [InlineData(EProjectType.IsPackage, false)]
+    [InlineData(EProjectType.IsDbTools, false)]
+    [InlineData(EProjectType.IsHtml, true)]
+    public void IsToolVisible_MaintenancePage_OnlyForProjectsWithASite(EProjectType projectType, bool expected)
+    {
+        var project = new ProjectModel { ProjectType = projectType };
+
+        Assert.Equal(expected, project.IsToolVisible(EProjectServerTools.MaintenancePageTurnOn));
+        Assert.Equal(expected, project.IsToolVisible(EProjectServerTools.MaintenancePageTurnOff));
+    }
+
     [Fact]
     public void IsToolVisible_WhenProjectDoesNotUseDatabase_HidesDatabaseToolsOnly()
     {

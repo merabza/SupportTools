@@ -224,6 +224,7 @@ bootstrap API client-ი არასოდეს სინქრონიზდ
 |იდენტობა|`ProjectGroupName`, `ProjectName`, `ProjectDescription`, `ProjectFolderName`, `SolutionFileName`, `EditorConfigPatternName` (იხ. [შაბლონები](#gitignore-და-editorconfig-შაბლონები))|
 |პროექტის ტიპი|`ProjectType` (Standard/IsService/IsPackage), `UseAlternativeWebAgent`, `UseLocalPackages` (გამორთულ პროექტში გარე პროექტები გარე პროექტებად რჩება და პაკეტებად არ გადაიქცევა: მას `Package distribution`, `Distribute all packages`, `Distribute all packages in group projects`, `Reverse Package Distribution` და `Reverse Package Distribution In Group Projects` გამოტოვებს (მისი გიტებიც პაკეტებს არ ირჩევს), მის მენიუში კი არც `Distribute all packages in project` ჩანს და არც `Reverse Package Distribution In Project`. გამორთულია BaGetter და SupportTools ჯგუფების პროექტებში, ჩართულია დანარჩენებში. ახალ პროექტს ავტომატურად ერთვება, შეკითხვის გარეშე)|
 |ქვე-პროექტების სახელები|`MainProjectName`, `ApiContractsProjectName`, `SpaProjectName`, `DbContextName`|
+|დროებითი გვერდი|`MaintenanceGitName` (`IsService` და `IsHtml` პროექტები: პროექტის ის გიტი, რომლის `public_html/index.html` დროებითი გვერდია)|
 |მიგრაცია|`MigrationStartupProjectFilePath`, `MigrationProjectFilePath`|
 |შიფვრა|`AppSetEnKeysJsonFileName`, `KeyGuidPart`|
 |ბაზა|`DevDatabaseParameters`, `ProdCopyDatabaseParameters`|
@@ -258,6 +259,10 @@ appSettings input და output ბილიკები
 ფოლდერის მფლობელი ენიჭებათ. მის `stats` და `awstats` ფოლდერებს
 (Virtualmin-ის ვიზიტორების სტატისტიკა) არაფერი შლის, არ გადაწერს, არ
 ტვირთავს და არ ჩამოტვირთავს
+* `SiteDomain` — `IsService` და `IsHtml` პროექტებისთვის: საიტის დომენი
+(მაგ. `app.grammar.ge`), რომელსაც `Turn On Maintenance Page` და `Turn Off
+Maintenance Page` გადართავს; იმავე სერვერის nginx-ს უნდა ჰქონდეს
+`/etc/nginx/sites-available/<SiteDomain>.conf`
 * `AllowToolsList` — რომელი `EProjectServerTools` ქმედებებია ჩართული
 * `CurrentDatabaseParameters`, `NewDatabaseParameters` — ბაზის
 swap-ის თვალყურის დევნება მიგრაციების დროს

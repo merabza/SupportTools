@@ -34,6 +34,7 @@ internal static class ProjectTestData
             MainProjectName = "AppFake",
             ApiContractsProjectName = "AppFakeApiContracts",
             SpaProjectName = "appfake-front",
+            MaintenanceGitName = "AppFake",
             ProgramArchiveDateMask = "yyyyMMddHHmmss",
             ProgramArchiveExtension = ".zip",
             ParametersFileDateMask = "yyyyMMdd",
@@ -90,6 +91,7 @@ internal static class ProjectTestData
                     ServiceUserName = "appfake",
                     OpenPort = true,
                     SpaEnvMode = "staging",
+                    SiteDomain = "app.example.ge",
                     AllowToolsList =
                         [EProjectServerTools.ProgramUpdater, EProjectServerTools.AppSettingsUpdater],
                     CurrentDatabaseParameters = NewDatabaseParameters("AppFake"),

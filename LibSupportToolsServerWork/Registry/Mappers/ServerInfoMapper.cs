@@ -30,6 +30,7 @@ public static class ServerInfoMapper
             OpenPort = serverInfo.OpenPort,
             SpaEnvMode = serverInfo.SpaEnvMode,
             HtmlDeployFolder = serverInfo.HtmlDeployFolder,
+            SiteDomain = serverInfo.SiteDomain,
             AllowToolsList = [.. (serverInfo.AllowToolsList ?? []).Select(x => x.ToString())],
             CurrentDatabaseParameters = DatabaseParametersMapper.ToContract(serverInfo.CurrentDatabaseParameters),
             NewDatabaseParameters = DatabaseParametersMapper.ToContract(serverInfo.NewDatabaseParameters)
@@ -92,6 +93,7 @@ public static class ServerInfoMapper
                 ContractNormalization.EmptyToNull(contract.AppSettingsEncodedJsonFileName));
         contract.ServiceUserName = ContractNormalization.EmptyToNull(contract.ServiceUserName);
         contract.SpaEnvMode = ContractNormalization.EmptyToNull(contract.SpaEnvMode);
+        contract.SiteDomain = ContractNormalization.EmptyToNull(contract.SiteDomain);
         contract.HtmlDeployFolder = ContractNormalization.EmptyToNull(contract.HtmlDeployFolder);
         contract.AllowToolsList = ContractNormalization.OrderByName(
             contract.AllowToolsList.Select(ContractNormalization.EnumName<EProjectServerTools>), x => x);
@@ -158,6 +160,7 @@ public static class ServerInfoMapper
         serverInfo.OpenPort = contract.OpenPort;
         serverInfo.SpaEnvMode = contract.SpaEnvMode;
         serverInfo.HtmlDeployFolder = contract.HtmlDeployFolder;
+        serverInfo.SiteDomain = contract.SiteDomain;
 
         //ცარიელი სია და სიის უქონლობა ერთია: ლოკალური null ცარიელი კონტრაქტით არ იცვლება
         if (serverInfo.AllowToolsList is null && contract.AllowToolsList.Count == 0)

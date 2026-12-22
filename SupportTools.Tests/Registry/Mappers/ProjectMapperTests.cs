@@ -705,6 +705,7 @@ public sealed class ProjectMapperTests
             MainProjectName = text,
             ApiContractsProjectName = text,
             SpaProjectName = text,
+            MaintenanceGitName = text,
             DbContextName = text,
             ProgramArchiveDateMask = text,
             ProgramArchiveExtension = text,

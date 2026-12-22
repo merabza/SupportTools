@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using AppCliTools.CliMenu;
@@ -48,9 +47,9 @@ public sealed class DeleteGitProjectCliMenuCommand : CliMenuCommand
     {
         var parameters = (SupportToolsParameters)_parametersManager.Parameters;
 
-        List<string> gitProjectNames = parameters.GetProjectRecord(_projectName, _recordKind)?.GitProjectNames ?? [];
+        ProjectModel? project = parameters.GetProjectRecord(_projectName, _recordKind);
 
-        if (!gitProjectNames.Contains(_gitProjectName))
+        if (project is null || !project.GitProjectNames.Contains(_gitProjectName))
         {
             StShared.WriteErrorLine(
                 $"Git Project with name {_gitProjectName} does not exists in project {_projectName}", true);
@@ -63,7 +62,7 @@ public sealed class DeleteGitProjectCliMenuCommand : CliMenuCommand
             return false;
         }
 
-        gitProjectNames.Remove(_gitProjectName);
+        project.RemoveGit(_gitProjectName);
 
         await _parametersManager.Save(parameters,
             $"Git Project with Name {_gitProjectName} in project {_projectName} is deleted.", null, cancellationToken);

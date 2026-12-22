@@ -322,6 +322,10 @@ public sealed class GitStsCruder : Cruder
         foreach (ProjectModel project in parameters.Projects.Values)
         {
             RenameGitName(project.GitProjectNames, localGitKey, newGitKey);
+            if (string.Equals(project.MaintenanceGitName, localGitKey, StringComparison.OrdinalIgnoreCase))
+            {
+                project.MaintenanceGitName = newGitKey;
+            }
         }
 
         foreach (GitProjectDataModel gitProject in parameters.GitProjects.Values.Where(x =>

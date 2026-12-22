@@ -75,6 +75,12 @@ public sealed class ServerInfoCruder : ParCruder<ServerInfoModel>
             FieldEditors.Add(new OpenPortFieldEditor(nameof(ServerInfoModel.OpenPort)));
         }
 
+        if (project.CanHaveSite())
+        {
+            //საიტის დომენი, რომელსაც Turn On / Turn Off Maintenance Page გადართავს
+            FieldEditors.Add(new TextFieldEditor(nameof(ServerInfoModel.SiteDomain)));
+        }
+
         //FieldEditors.Add(new DatabasesExchangeParametersFieldEditor(_logger, httpClientFactory,
         //    nameof(ServerInfoModel.DatabasesExchangeParameters), parametersManager));
         //UsesDatabase-გამორთული პროექტის სერვერზე ბაზის პარამეტრები იმალება

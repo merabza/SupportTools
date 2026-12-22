@@ -372,6 +372,7 @@ public sealed class ServerInfoMapperTests
         empty.ServiceUserName = "";
         empty.SpaEnvMode = "";
         empty.HtmlDeployFolder = "";
+        empty.SiteDomain = "";
 
         // Act
         StsServerInfoDataModel result = ServerInfoMapper.Normalize(empty);

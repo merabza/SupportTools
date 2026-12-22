@@ -50,5 +50,9 @@ public enum EProjectServerTools
     HtmlUpdater, //IsHtml პროექტის public_html ფოლდერის დაარქივება, ფაილსაცავში ატვირთვა და სერვერზე ფაილების განახლება
 
     //(WebAgent)ZipHtmlDeployFolder=>UploadArchive=>DownloadArchive=>BackupLocalPublicHtml=>MirrorToPublicHtml
-    HtmlDownloader //IsHtml პროექტის სერვერზე არსებული html ფაილების ჩამოტვირთვა ლოკალურ public_html ფოლდერში
+    HtmlDownloader, //IsHtml პროექტის სერვერზე არსებული html ფაილების ჩამოტვირთვა ლოკალურ public_html ფოლდერში
+
+    //ReadPageFromMaintenanceGit=>(WebAgent)PrepareNginxConfig=>WritePage=>CheckSite
+    MaintenancePageTurnOn, //საიტის გადართვა დროებით გვერდზე („მიმდინარეობს სამუშაოები“)
+    MaintenancePageTurnOff //დროებითი გვერდიდან საიტზე დაბრუნება
 }

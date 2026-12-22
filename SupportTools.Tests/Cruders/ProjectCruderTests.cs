@@ -43,6 +43,7 @@ public sealed class ProjectCruderTests
         nameof(ProjectModel.MainProjectName),
         nameof(ProjectModel.ApiContractsProjectName),
         nameof(ProjectModel.SpaProjectName),
+        nameof(ProjectModel.MaintenanceGitName),
         nameof(ProjectModel.AppSetEnKeysJsonFileName),
         nameof(ProjectModel.KeyGuidPart),
         nameof(ProjectModel.UsesDatabase),
@@ -228,7 +229,8 @@ public sealed class ProjectCruderTests
     //"Record Name", then one editor per field, then the redundant file names part: the "new" command and the masks
     private static void AssertDetails(List<CliMenuCommand> commands)
     {
-        int fieldsCount = ExpectedPropertyNames.Length;
+        //the project is Standard, so MaintenanceGitName is hidden
+        int fieldsCount = ExpectedPropertyNames.Length - 1;
         Assert.Equal(1 + fieldsCount + 3, commands.Count);
         Assert.Equal("Record Name", commands[0].Name);
 

@@ -48,6 +48,7 @@ is not extra.
 |`ProgramInstaller`|Install (or replace) the program package on the server|
 |`ProgramUpdater`|Combined build + install|
 |`HtmlUpdater` (Update Html)|`IsHtml` projects: zip `public_html`, upload it and mirror it into `HtmlDeployFolder` on the server|
+|`MaintenancePageTurnOn` / `MaintenancePageTurnOff`|Switch the site to a temporary "work in progress" page and back|
 |`AppSettingsEncoder`|Encrypt `appsettings.json` for deployment|
 |`AppSettingsInstaller`|Push an encrypted `appsettings.json` to the server|
 |`AppSettingsUpdater`|Encode and push in one step|
@@ -155,6 +156,19 @@ Custom builds without these endpoints always report version-fetch
 failure.
 
 \---
+
+## If you need to show a temporary page during the work
+
+1. Make a git with the page in `public_html/index.html`. The page is one
+file: its styles and images are inside it.
+2. Add the git to the project and choose it in `Maintenance Git Name`.
+3. Fill `Site Domain` of the server record and allow `Turn On Maintenance
+Page` and `Turn Off Maintenance Page` in `Select Allow tools...`.
+4. Run `Turn On Maintenance Page` before the work and `Turn Off
+Maintenance Page` after it. Each one checks what the site answers.
+
+The program itself keeps running: use `ServiceStopper` when it must not
+touch the database.
 
 ## If you need to remove an installed program
 

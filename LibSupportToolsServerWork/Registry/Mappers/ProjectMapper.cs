@@ -56,6 +56,7 @@ public static class ProjectMapper
             OldDataConvertorForDataSeeder = pathMapper.ToCanonical(project.OldDataConvertorForDataSeeder),
             AppSetEnKeysJsonFileName = pathMapper.ToCanonical(project.AppSetEnKeysJsonFileName),
             PairedDbObjectsResultFileName = pathMapper.ToCanonical(project.PairedDbObjectsResultFileName),
+            MaintenanceGitName = project.MaintenanceGitName,
             KeyGuidPart = project.KeyGuidPart,
             DevDatabaseParameters = DatabaseParametersMapper.ToContract(project.DevDatabaseParameters),
             ProdCopyDatabaseParameters = DatabaseParametersMapper.ToContract(project.ProdCopyDatabaseParameters),
@@ -106,6 +107,7 @@ public static class ProjectMapper
         project.UsesDatabase = contract.UsesDatabase;
         project.EditorConfigPatternName = contract.EditorConfigPatternName;
         project.SpaProjectName = contract.SpaProjectName;
+        project.MaintenanceGitName = contract.MaintenanceGitName;
         project.ProgramArchiveDateMask = contract.ProgramArchiveDateMask;
         project.ProgramArchiveExtension = contract.ProgramArchiveExtension;
         project.ParametersFileDateMask = contract.ParametersFileDateMask;
@@ -151,6 +153,7 @@ public static class ProjectMapper
         contract.OldDataConvertorForDataSeeder = NormalizePath(contract.OldDataConvertorForDataSeeder);
         contract.AppSetEnKeysJsonFileName = NormalizePath(contract.AppSetEnKeysJsonFileName);
         contract.PairedDbObjectsResultFileName = NormalizePath(contract.PairedDbObjectsResultFileName);
+        contract.MaintenanceGitName = ContractNormalization.EmptyToNull(contract.MaintenanceGitName);
         contract.KeyGuidPart = ContractNormalization.EmptyToNull(contract.KeyGuidPart);
         contract.DevDatabaseParameters = DatabaseParametersMapper.Normalize(contract.DevDatabaseParameters);
         contract.ProdCopyDatabaseParameters = DatabaseParametersMapper.Normalize(contract.ProdCopyDatabaseParameters);

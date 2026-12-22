@@ -219,6 +219,7 @@ The core of each registered project. Located at
 |Identity|`ProjectGroupName`, `ProjectName`, `ProjectDescription`, `ProjectFolderName`, `SolutionFileName`, `EditorConfigPatternName` (see [templates](#gitignore-and-editorconfig-templates))|
 |Project type|`ProjectType` (Standard/IsService/IsPackage), `UseAlternativeWebAgent`, `UseLocalPackages` (off = the project keeps its external projects as project references and they are never turned into packages: `Package distribution`, `Distribute all packages`, `Distribute all packages in group projects`, `Reverse Package Distribution` and `Reverse Package Distribution In Group Projects` skip the project (its gits choose no packages either), and its menu shows neither `Distribute all packages in project` nor `Reverse Package Distribution In Project`. Off for the projects of the BaGetter and SupportTools groups, on for the rest. A new project gets it on without a question)|
 |Sub-project names|`MainProjectName`, `ApiContractsProjectName`, `SpaProjectName`, `DbContextName`|
+|Maintenance page|`MaintenanceGitName` (`IsService` and `IsHtml` projects: the project's git whose `public_html/index.html` is the temporary page)|
 |Migration|`MigrationStartupProjectFilePath`, `MigrationProjectFilePath`|
 |Encryption|`AppSetEnKeysJsonFileName`, `KeyGuidPart`|
 |Database|`DevDatabaseParameters`, `ProdCopyDatabaseParameters`|
@@ -251,6 +252,10 @@ server (e.g. `/home/corpora/public_html`) that `Update Html` mirrors the
 project's `public_html` into; the new files get the folder's owner. Its
 `stats` and `awstats` folders (Virtualmin's visitor statistics) are never
 deleted, overwritten, uploaded or downloaded
+* `SiteDomain` — `IsService` and `IsHtml` projects: the domain of the site
+(e.g. `app.grammar.ge`) that `Turn On Maintenance Page` and `Turn Off
+Maintenance Page` switch; the nginx of the same server must have
+`/etc/nginx/sites-available/<SiteDomain>.conf`
 * `AllowToolsList` — which `EProjectServerTools` actions are enabled
 * `CurrentDatabaseParameters`, `NewDatabaseParameters` — database
 swap tracking during migrations

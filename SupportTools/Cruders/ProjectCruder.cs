@@ -78,6 +78,7 @@ public sealed class ProjectCruder : ParCruder<ProjectModel>
             gitProjectNamesParameterNames, CsProjExtension, parametersManager));
         fieldEditors.Add(new GitProjectNameFieldEditor(nameof(ProjectModel.SpaProjectName),
             gitProjectNamesParameterNames, EsProjExtension, parametersManager));
+        fieldEditors.Add(new MaintenanceGitNameFieldEditor(nameof(ProjectModel.MaintenanceGitName)));
         fieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.AppSetEnKeysJsonFileName)));
         fieldEditors.Add(new TextFieldEditor(nameof(ProjectModel.KeyGuidPart)));
         fieldEditors.Add(new BoolFieldEditor(nameof(ProjectModel.UsesDatabase), true));
@@ -127,6 +128,8 @@ public sealed class ProjectCruder : ParCruder<ProjectModel>
         {
             enableFieldByName(fieldName, !isDbTools);
         }
+
+        enableFieldByName(nameof(ProjectModel.MaintenanceGitName), project.CanHaveSite());
 
         foreach (string fieldName in DatabaseFieldNames)
         {

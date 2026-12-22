@@ -86,7 +86,7 @@ public sealed class SelectServerAllowToolsCliMenuCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task RunBody_WhenProjectUsesDatabase_OffersEveryToolExceptUpdateHtmlWithCurrentChoices()
+    public async Task RunBody_WhenProjectUsesDatabase_OffersEveryToolExceptTheSiteToolsWithCurrentChoices()
     {
         // Arrange
         AddServer(new ProjectModel(), [EProjectServerTools.ProgramUpdater]);
@@ -105,7 +105,9 @@ public sealed class SelectServerAllowToolsCliMenuCommandTests : IDisposable
         Assert.Equal("Select allow tools", caption);
         Assert.Equal(
             Enum.GetNames<EProjectServerTools>().Where(x =>
-                x != nameof(EProjectServerTools.HtmlUpdater) && x != nameof(EProjectServerTools.HtmlDownloader)),
+                x is not (nameof(EProjectServerTools.HtmlUpdater) or nameof(EProjectServerTools.HtmlDownloader)
+                    or nameof(EProjectServerTools.MaintenancePageTurnOn)
+                    or nameof(EProjectServerTools.MaintenancePageTurnOff))),
             offered!.Keys);
         Assert.True(offered[nameof(EProjectServerTools.ProgramUpdater)]);
         Assert.False(offered[nameof(EProjectServerTools.ServiceStarter)]);

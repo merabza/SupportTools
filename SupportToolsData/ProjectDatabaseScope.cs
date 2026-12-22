@@ -18,6 +18,12 @@ public static class ProjectDatabaseScope
         return project.IsDbTools() || project.UsesDatabase;
     }
 
+    //პროექტს სერვერზე საიტი შეიძლება ჰქონდეს, ანუ დროებით გვერდზე გადართვის ველები და ინსტრუმენტები სჭირდება
+    public static bool CanHaveSite(this ProjectModel project)
+    {
+        return project.ProjectType is EProjectType.IsService or EProjectType.IsHtml;
+    }
+
     public static bool IsToolVisible(this ProjectModel project, EProjectTools tool)
     {
         return project.IsDbTools() ? tool.IsDatabaseTool() : project.UsesDatabase || !tool.IsDatabaseTool();
@@ -29,6 +35,11 @@ public static class ProjectDatabaseScope
         if (tool is EProjectServerTools.HtmlUpdater or EProjectServerTools.HtmlDownloader)
         {
             return project.ProjectType == EProjectType.IsHtml;
+        }
+
+        if (tool is EProjectServerTools.MaintenancePageTurnOn or EProjectServerTools.MaintenancePageTurnOff)
+        {
+            return project.CanHaveSite();
         }
 
         return project.IsDbTools() ? tool.IsDatabaseTool() : project.UsesDatabase || !tool.IsDatabaseTool();
@@ -61,7 +72,8 @@ public static class ProjectDatabaseScope
                 or EProjectServerTools.ProgramUpdater or EProjectServerTools.ProgRemover
                 or EProjectServerTools.ServiceStarter or EProjectServerTools.ServiceStopper
                 or EProjectServerTools.VersionChecker or EProjectServerTools.HtmlUpdater
-                or EProjectServerTools.HtmlDownloader => false,
+                or EProjectServerTools.HtmlDownloader or EProjectServerTools.MaintenancePageTurnOn
+                or EProjectServerTools.MaintenancePageTurnOff => false,
             _ => throw new ArgumentOutOfRangeException(nameof(tool), tool, null)
         };
     }

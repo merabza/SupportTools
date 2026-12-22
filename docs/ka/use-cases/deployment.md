@@ -48,6 +48,7 @@ User Secrets-ის გასაღებები, რომლებიც ა
 |`ProgramInstaller`|პროგრამის პაკეტის ინსტალაცია (ან ჩანაცვლება) სერვერზე|
 |`ProgramUpdater`|აწყობა + ინსტალაცია ერთად|
 |`HtmlUpdater` (Update Html)|`IsHtml` პროექტები: `public_html`-ის დაზიპვა, ატვირთვა და სერვერზე `HtmlDeployFolder`-ში სრული სარკით გაშლა|
+|`MaintenancePageTurnOn` / `MaintenancePageTurnOff`|საიტის გადართვა დროებით გვერდზე („მიმდინარეობს სამუშაოები“) და უკან|
 |`AppSettingsEncoder`|`appsettings.json`-ის დაშიფვრა deploy-ისთვის|
 |`AppSettingsInstaller`|დაშიფრული `appsettings.json`-ის გადაგზავნა სერვერზე|
 |`AppSettingsUpdater`|შიფვრა + გაგზავნა ერთად|
@@ -156,6 +157,19 @@ output-ს, თუნდაც სერვისი არ იყოს ინ�
 ჩავარდნას.
 
 \---
+
+## თუ სამუშაოების დროს დროებითი გვერდის ჩვენება გჭირდება
+
+1. შექმენი გიტი, რომელშიც გვერდი `public_html/index.html`-ია. გვერდი
+ერთი ფაილია: სტილები და სურათები თვითონ უნდა ჰქონდეს.
+2. დაამატე ეს გიტი პროექტს და აირჩიე `Maintenance Git Name` ველში.
+3. სერვერის ჩანაწერში შეავსე `Site Domain` და `Select Allow tools...`-ში
+დაუშვი `Turn On Maintenance Page` და `Turn Off Maintenance Page`.
+4. სამუშაოების წინ გაუშვი `Turn On Maintenance Page`, ბოლოს კი `Turn Off
+Maintenance Page`. ორივე ამოწმებს, რას პასუხობს საიტი.
+
+თვითონ პროგრამა მუშაობას აგრძელებს: თუ ბაზას არ უნდა შეეხოს, გამოიყენე
+`ServiceStopper`.
 
 ## თუ გჭირდება ინსტალირებული პროგრამის წაშლა
 

@@ -141,8 +141,14 @@ public sealed class HtmlUpdaterParameters : IParameters
             return (null, $"ProjectFolderName is not specified for project {projectName}");
         }
 
+        //დროებითი გვერდის git-საც public_html აქვს, მაგრამ ის საიტის შიგთავსი არ არის
+        List<string> siteGitNames =
+        [
+            .. project.GitProjectNames.Where(x =>
+                !string.Equals(x, project.MaintenanceGitName, StringComparison.OrdinalIgnoreCase))
+        ];
         List<string> candidates = [];
-        foreach (string gitName in project.GitProjectNames)
+        foreach (string gitName in siteGitNames)
         {
             string? gitFolderName = supportToolsParameters.Gits.GetValueOrDefault(gitName)?.GitProjectFolderName;
             if (string.IsNullOrWhiteSpace(gitFolderName))
@@ -158,9 +164,9 @@ public sealed class HtmlUpdaterParameters : IParameters
         }
 
         candidates = [.. candidates.Distinct(StringComparer.OrdinalIgnoreCase)];
-        if (candidates.Count == 0 && createIfMissing && project.GitProjectNames.Count == 1)
+        if (candidates.Count == 0 && createIfMissing && siteGitNames.Count == 1)
         {
-            string? gitFolderName = supportToolsParameters.Gits.GetValueOrDefault(project.GitProjectNames[0])
+            string? gitFolderName = supportToolsParameters.Gits.GetValueOrDefault(siteGitNames[0])
                 ?.GitProjectFolderName;
             if (!string.IsNullOrWhiteSpace(gitFolderName))
             {

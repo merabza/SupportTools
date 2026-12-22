@@ -58,7 +58,7 @@ public sealed class ServerInfoCruderTests
         {
             "ServerName", "EnvironmentName", "WebAgentNameForCheck", "ServerSidePort", "ApiVersionId",
             "ServiceUserName", "AppSettingsJsonSourceFileName", "AppSettingsEncodedJsonFileName", "SpaEnvMode",
-            "OpenPort", "CurrentDatabaseParameters", "NewDatabaseParameters"
+            "OpenPort", "SiteDomain", "CurrentDatabaseParameters", "NewDatabaseParameters"
         })]
     [InlineData(EProjectType.Standard, true,
         new[]
@@ -71,7 +71,7 @@ public sealed class ServerInfoCruderTests
         {
             "ServerName", "EnvironmentName", "WebAgentNameForCheck", "ServerSidePort", "ApiVersionId",
             "ServiceUserName", "AppSettingsJsonSourceFileName", "AppSettingsEncodedJsonFileName", "SpaEnvMode",
-            "OpenPort"
+            "OpenPort", "SiteDomain"
         })]
     [InlineData(EProjectType.IsDbTools, false,
         new[] { "ServerName", "EnvironmentName", "CurrentDatabaseParameters", "NewDatabaseParameters" })]
@@ -79,7 +79,7 @@ public sealed class ServerInfoCruderTests
         new[]
         {
             "ServerName", "EnvironmentName", "AppSettingsJsonSourceFileName", "AppSettingsEncodedJsonFileName",
-            "SpaEnvMode", "HtmlDeployFolder"
+            "SpaEnvMode", "HtmlDeployFolder", "SiteDomain"
         })]
     public void Create_WhenCalled_RegistersFieldEditorsByProjectTypeAndUsesDatabase(EProjectType projectType,
         bool usesDatabase, string[] expected)
@@ -195,7 +195,7 @@ public sealed class ServerInfoCruderTests
 
         // Assert
         int index = names.IndexOf(CheckAppSettingsFileCliMenuCommand.MenuCommandName);
-        Assert.Equal("Open Port", names[index - 1]);
+        Assert.Equal("Site Domain", names[index - 1]);
         Assert.Equal("Select Allow tools...", names[index + 1]);
     }
 

@@ -34,6 +34,9 @@ public sealed class ProjectModel : ItemData
     public string? MainProjectName { get; init; }
     public string? ApiContractsProjectName { get; init; }
     public string? SpaProjectName { get; set; }
+
+    //პროექტის git-ებიდან ის, რომლის public_html\index.html დროებითი („მიმდინარეობს სამუშაოები“) გვერდია
+    public string? MaintenanceGitName { get; set; }
     public string? ProgramArchiveDateMask { get; set; }
     public string? ProgramArchiveExtension { get; set; }
     public string? ParametersFileDateMask { get; set; }
@@ -63,6 +66,16 @@ public sealed class ProjectModel : ItemData
     {
         return GetServerInfo(serverName) ??
                throw new InvalidOperationException($"Server with name {serverName} is not exists in project");
+    }
+
+    //git-ის ამოღება პროექტიდან; თუ ის დროებითი გვერდის git-ი იყო, მითითებაც იშლება
+    public void RemoveGit(string gitName)
+    {
+        GitProjectNames.Remove(gitName);
+        if (string.Equals(MaintenanceGitName, gitName, StringComparison.OrdinalIgnoreCase))
+        {
+            MaintenanceGitName = null;
+        }
     }
 
     private ServerInfoModel? GetServerInfo(string serverName)

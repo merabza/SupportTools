@@ -146,7 +146,7 @@ public sealed class SupportToolsParameters : IParametersWithFileStorages, IParam
             return false;
         }
 
-        project.GitProjectNames.Remove(gitName);
+        project.RemoveGit(gitName);
         return true;
     }
 

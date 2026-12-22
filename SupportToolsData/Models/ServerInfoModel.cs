@@ -31,6 +31,10 @@ public sealed class ServerInfoModel : ItemData
     //(მაგ. /home/corpora/public_html). ახალ ფაილებს ამ ფოლდერის მფლობელი და ჯგუფი ენიჭებათ
     public string? HtmlDeployFolder { get; set; }
 
+    //საიტის დომენი (მაგ. app.grammar.ge) დროებით გვერდზე გადასართავად. სერვერის nginx-ს ამ დომენის
+    // /etc/nginx/sites-available/{SiteDomain}.conf ფაილი უნდა ჰქონდეს
+    public string? SiteDomain { get; set; }
+
     public List<EProjectServerTools>? AllowToolsList { get; set; }
 
     //public DatabasesExchangeParameters? DatabasesExchangeParameters { get; set; }
