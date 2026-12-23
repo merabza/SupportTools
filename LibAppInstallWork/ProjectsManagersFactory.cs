@@ -1,4 +1,5 @@
 ﻿using System.Net.Http;
+using AppCliTools.LibDataInput;
 using LibAppInstallWork.Models;
 using Microsoft.Extensions.Logging;
 using ParametersManagement.LibFileParameters.Models;
@@ -31,8 +32,10 @@ public static class ProjectsManagersFactory
 
         if (installerBaseParameters.LocalInstallerSettings is not null)
         {
+            //გამორთული სერვისის განახლებამდე ინსტალერი აქედან ეკითხება მომხმარებელს; კონსოლის გარეშე ეს შეცდომაა
             return new ProjectsManagerLocalWithFileStorage(appName, logger, false, fileStorageForUpload,
-                installerBaseParameters.LocalInstallerSettings, null, null);
+                installerBaseParameters.LocalInstallerSettings, null, null,
+                useConsole ? question => Inputer.InputBool(question, false, false) : null);
         }
 
         logger.LogError("Both ApiClient Settings and Installer Settings are not specified");
