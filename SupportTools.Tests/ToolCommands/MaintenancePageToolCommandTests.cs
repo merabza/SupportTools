@@ -82,6 +82,20 @@ public sealed class MaintenancePageToolCommandTests : IDisposable
         Assert.True(await Run(false));
     }
 
+    //the first Turn On reloads nginx in the background: its old process may answer a few more requests
+    [Fact]
+    public async Task Run_TurnOnWhenTheOldNginxProcessStillAnswers_WaitsForThePage()
+    {
+        int siteRequests = 0;
+        Respond(TurnOnPath, HttpStatusCode.OK);
+        _environment.WebAgent.Respond(SitePath,
+            () => (++siteRequests < 3 ? HttpStatusCode.OK : HttpStatusCode.ServiceUnavailable, string.Empty));
+
+        Assert.True(await Run(true));
+        Assert.Equal(3, siteRequests);
+        Assert.DoesNotContain("The server switched", _consoleOutput.ToString(), StringComparison.Ordinal);
+    }
+
     //the server has done its part, but the site does not show it: the tool must not report success
     [Theory]
     [InlineData(true, HttpStatusCode.OK)]
@@ -182,7 +196,7 @@ public sealed class MaintenancePageToolCommandTests : IDisposable
     {
         MaintenancePageParameters parameters = (await CreateParameters(turnOn))!;
         var sut = new MaintenancePageToolCommand(new Mock<ILogger>().Object, _environment.CreateHttpClientFactory(),
-            parameters, new Mock<IParametersManager>().Object);
+            parameters, new Mock<IParametersManager>().Object, TimeSpan.Zero);
         return await sut.Run();
     }
 }

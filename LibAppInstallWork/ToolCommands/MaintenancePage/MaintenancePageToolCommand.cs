@@ -19,20 +19,33 @@ public sealed class MaintenancePageToolCommand : ToolCommand
 {
     private const string TurnOnActionName = "Turn On Maintenance Page";
     private const string TurnOffActionName = "Turn Off Maintenance Page";
-    private static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(20);
+
+    //პირველი ჩართვისას nginx პარამეტრებს ფონურად ტვირთავს და საიტს ცოტა ხანს ისევ ძველი პროცესი პასუხობს, ამიტომ
+    //მოსალოდნელ პასუხს რამდენიმე ცდა ელოდება
+    private const int CheckAttempts = 10;
+    private static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(30);
+    private readonly TimeSpan _checkDelay;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger _logger;
     private readonly MaintenancePageParameters _parameters;
 
-    // ReSharper disable once ConvertToPrimaryConstructor
     public MaintenancePageToolCommand(ILogger logger, IHttpClientFactory httpClientFactory,
-        MaintenancePageParameters parameters, IParametersManager parametersManager) : base(logger,
+        MaintenancePageParameters parameters, IParametersManager parametersManager) : this(logger, httpClientFactory,
+        parameters, parametersManager, TimeSpan.FromSeconds(1))
+    {
+    }
+
+    //ცდებს შორის ლოდინი პარამეტრადაა გამოტანილი, რომ ტესტებმა არ იცადონ
+    // ReSharper disable once ConvertToPrimaryConstructor
+    internal MaintenancePageToolCommand(ILogger logger, IHttpClientFactory httpClientFactory,
+        MaintenancePageParameters parameters, IParametersManager parametersManager, TimeSpan checkDelay) : base(logger,
         parameters.PageFileName is null ? TurnOffActionName : TurnOnActionName, parameters, parametersManager,
         parameters.PageFileName is null ? TurnOffActionName : TurnOnActionName, true)
     {
         _logger = logger;
         _httpClientFactory = httpClientFactory;
         _parameters = parameters;
+        _checkDelay = checkDelay;
     }
 
     protected override async ValueTask<bool> RunAction(CancellationToken cancellationToken = default)
@@ -73,21 +86,34 @@ public sealed class MaintenancePageToolCommand : ToolCommand
             timeout.CancelAfter(CheckTimeout);
             // ReSharper disable once using
             using HttpClient httpClient = _httpClientFactory.CreateClient();
-            // ReSharper disable once using
-            using HttpResponseMessage response = await httpClient.GetAsync(new Uri(address), timeout.Token);
 
-            bool isOk = turnedOn
-                ? response.StatusCode == HttpStatusCode.ServiceUnavailable
-                : response.StatusCode < HttpStatusCode.InternalServerError;
-            if (isOk)
+            int statusCode = 0;
+            for (int attempt = 1; attempt <= CheckAttempts; attempt++)
             {
-                StShared.ConsoleWriteInformationLine(_logger, true, "{0} answers {1}, as expected", address,
-                    (int)response.StatusCode);
-                return true;
+                if (attempt > 1)
+                {
+                    await Task.Delay(_checkDelay, timeout.Token);
+                }
+
+                // ReSharper disable once using
+                using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(address));
+                //ყოველი ცდა ახალი კავშირით, რომ nginx-ის ძველმა პროცესმა არ უპასუხოს
+                request.Headers.ConnectionClose = true;
+                // ReSharper disable once using
+                using HttpResponseMessage response = await httpClient.SendAsync(request, timeout.Token);
+                statusCode = (int)response.StatusCode;
+                if (turnedOn
+                        ? response.StatusCode == HttpStatusCode.ServiceUnavailable
+                        : response.StatusCode < HttpStatusCode.InternalServerError)
+                {
+                    StShared.ConsoleWriteInformationLine(_logger, true, "{0} answers {1}, as expected", address,
+                        statusCode);
+                    return true;
+                }
             }
 
-            StShared.WriteErrorLine(
-                $"The server switched {siteDomain}, but {address} answers {(int)response.StatusCode}", true, _logger);
+            StShared.WriteErrorLine($"The server switched {siteDomain}, but {address} answers {statusCode}", true,
+                _logger);
             return false;
         }
         catch (Exception ex) when (ex is HttpRequestException ||
