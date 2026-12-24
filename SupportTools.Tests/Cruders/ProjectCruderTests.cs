@@ -6,6 +6,7 @@ using AppCliTools.CliMenu;
 using AppCliTools.CliParameters.CliMenuCommands;
 using AppCliTools.CliParameters.Cruders;
 using AppCliTools.CliParameters.FieldEditors;
+using AppCliTools.CliParametersDataEdit.FieldEditors;
 using Microsoft.Extensions.Logging;
 using Moq;
 using ParametersManagement.LibParameters;
@@ -48,7 +49,9 @@ public sealed class ProjectCruderTests
         nameof(ProjectModel.KeyGuidPart),
         nameof(ProjectModel.UsesDatabase),
         nameof(ProjectModel.DevDatabaseParameters),
+        nameof(ProjectModel.DevDatabaseDirectConnectionName),
         nameof(ProjectModel.ProdCopyDatabaseParameters),
+        nameof(ProjectModel.ProdCopyDatabaseDirectConnectionName),
         nameof(ProjectModel.DbContextName),
         nameof(ProjectModel.DataSeederRulesByTableStartupProjectFilePath),
         nameof(ProjectModel.OldDataConvertorForDataSeeder),
@@ -97,6 +100,28 @@ public sealed class ProjectCruderTests
         // Assert
         Assert.Equal(expected,
             fieldEditors.OfType<GitProjectNameFieldEditor>().Where(x => (bool)useNoneField.GetValue(x)!)
+                .Select(x => x.PropertyName));
+    }
+
+    //an empty direct connection means the connection of the database parameters, so the choice can be taken back
+    [Fact]
+    public void Constructor_WhenCreated_OffersNoneForTheDirectConnections()
+    {
+        // Arrange
+        FieldInfo useNoneField =
+            typeof(DatabaseServerConnectionNameFieldEditor).GetField("_useNone",
+                BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+        // Act
+        List<FieldEditor> fieldEditors = GetFieldEditors(CreateSut());
+
+        // Assert
+        Assert.Equal(
+            [
+                nameof(ProjectModel.DevDatabaseDirectConnectionName),
+                nameof(ProjectModel.ProdCopyDatabaseDirectConnectionName)
+            ],
+            fieldEditors.OfType<DatabaseServerConnectionNameFieldEditor>().Where(x => (bool)useNoneField.GetValue(x)!)
                 .Select(x => x.PropertyName));
     }
 
@@ -191,6 +216,9 @@ public sealed class ProjectCruderTests
         Assert.Contains(nameof(ProjectModel.UsesDatabase).SplitWithSpacesCamelParts(), names);
         Assert.Contains(nameof(ProjectModel.MainProjectName).SplitWithSpacesCamelParts(), names);
         Assert.DoesNotContain(nameof(ProjectModel.DevDatabaseParameters).SplitWithSpacesCamelParts(), names);
+        Assert.DoesNotContain(nameof(ProjectModel.DevDatabaseDirectConnectionName).SplitWithSpacesCamelParts(), names);
+        Assert.DoesNotContain(nameof(ProjectModel.ProdCopyDatabaseDirectConnectionName).SplitWithSpacesCamelParts(),
+            names);
         Assert.DoesNotContain(nameof(ProjectModel.MigrationProjectFilePath).SplitWithSpacesCamelParts(), names);
         Assert.DoesNotContain(nameof(ProjectModel.PairedDbObjectsResultFileName).SplitWithSpacesCamelParts(), names);
     }
@@ -210,7 +238,9 @@ public sealed class ProjectCruderTests
             nameof(ProjectModel.ProjectDescription), nameof(ProjectModel.UseLocalPackages),
             nameof(ProjectModel.ProjectFolderName), nameof(ProjectModel.SolutionFileName),
             nameof(ProjectModel.EditorConfigPatternName), nameof(ProjectModel.DevDatabaseParameters),
-            nameof(ProjectModel.ProdCopyDatabaseParameters), nameof(ProjectModel.DbContextName),
+            nameof(ProjectModel.DevDatabaseDirectConnectionName),
+            nameof(ProjectModel.ProdCopyDatabaseParameters),
+            nameof(ProjectModel.ProdCopyDatabaseDirectConnectionName), nameof(ProjectModel.DbContextName),
             nameof(ProjectModel.DataSeederRulesByTableStartupProjectFilePath),
             nameof(ProjectModel.OldDataConvertorForDataSeeder),
             nameof(ProjectModel.MigrationStartupProjectFilePath), nameof(ProjectModel.MigrationProjectFilePath),

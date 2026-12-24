@@ -84,6 +84,34 @@ public sealed class DatabaseServerConnectionUsagesTests
         Assert.Equal(expectedPlaces, result.Select(x => x.MenuLink));
     }
 
+    //a direct connection is a field of the project itself, so its link is the project menu
+    [Theory]
+    [InlineData(ConnectionName, null, "Dev Database Direct Connection Name")]
+    [InlineData(null, ConnectionName, "Prod Copy Database Direct Connection Name")]
+    public async Task Find_WhenTheConnectionIsADirectOne_LinksToTheProjectMenu(string? devDirectConnectionName,
+        string? prodCopyDirectConnectionName, string fieldName)
+    {
+        // Arrange
+        _parameters.Projects["App"] = new ProjectModel
+        {
+            ProjectGroupName = "G1",
+            DevDatabaseParameters = Uses("Other"),
+            DevDatabaseDirectConnectionName = devDirectConnectionName,
+            ProdCopyDatabaseDirectConnectionName = prodCopyDirectConnectionName
+        };
+        // ReSharper disable once using
+        await using ServiceProvider serviceProvider = CreateServiceProvider();
+
+        // Act
+        DatabaseServerConnectionUsage usage =
+            Assert.Single(DatabaseServerConnectionUsages.Find(_parameters, ConnectionName));
+
+        // Assert
+        Assert.Equal(new DatabaseServerConnectionUsage($"G1/App/{fieldName}", "G1/App"), usage);
+        Assert.Equal("Conn (SqlServer: TestSqlServer)",
+            await GetMenuItemStatus(serviceProvider, usage.MenuLink, fieldName));
+    }
+
     [Fact]
     public void Find_WhenNothingUsesTheConnection_ReturnsNothing()
     {

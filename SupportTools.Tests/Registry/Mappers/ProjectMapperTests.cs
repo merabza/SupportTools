@@ -154,6 +154,8 @@ public sealed class ProjectMapperTests
     {
         // Arrange
         ProjectModel existing = ProjectTestData.NewProject();
+        existing.DevDatabaseDirectConnectionName = "DevDirect";
+        existing.ProdCopyDatabaseDirectConnectionName = "ProdCopyDirect";
         List<string> gitProjectNames = existing.GitProjectNames;
         Dictionary<string, EndpointModel> endpoints = existing.Endpoints;
         DatabaseParameters? devDatabaseParameters = existing.DevDatabaseParameters;
@@ -176,6 +178,8 @@ public sealed class ProjectMapperTests
         Assert.Equal(("Changed", "ChangedDb", "ChangedProdCopyDb"),
             (result.ProjectDescription, devDatabaseParameters?.DatabaseName, prodCopyDatabaseParameters?.DatabaseName));
         Assert.Equal(["Other"], gitProjectNames);
+        Assert.Equal(("DevDirect", "ProdCopyDirect"),
+            (result.DevDatabaseDirectConnectionName, result.ProdCopyDatabaseDirectConnectionName));
     }
 
     //each init-only value alone decides: when only one of them differs, the project is replaced
@@ -305,6 +309,8 @@ public sealed class ProjectMapperTests
     {
         // Arrange
         ProjectModel existing = ProjectTestData.NewProject();
+        existing.DevDatabaseDirectConnectionName = "DevDirect";
+        existing.ProdCopyDatabaseDirectConnectionName = "ProdCopyDirect";
         StsProjectDataModel contract = ContractOf(ProjectTestData.NewProject());
         contract.ProjectFolderName = @"D:\1WorkDotnet\Moved";
         contract.ProdCopyDatabaseParameters = null;
@@ -324,6 +330,8 @@ public sealed class ProjectMapperTests
         Assert.Same(existing.ServerInfos, result.ServerInfos);
         Assert.Same(existing.AllowToolsList, result.AllowToolsList);
         Assert.Same(existing.DevDatabaseParameters, result.DevDatabaseParameters);
+        Assert.Equal(("DevDirect", "ProdCopyDirect"),
+            (result.DevDatabaseDirectConnectionName, result.ProdCopyDatabaseDirectConnectionName));
     }
 
     //a ServerInfo whose database parameters appear or disappear is replaced under its key
@@ -346,8 +354,8 @@ public sealed class ProjectMapperTests
         Assert.Same(test.AllowToolsList, replaced.AllowToolsList);
     }
 
-    //README §4.6: a field that is still local stays unchanged on a pull. Today every field of the aggregate is in the
-    //contract (RouteClassModel.Version is the contract's ApiVersion), so the list holds only that one. A new local
+    //README §4.6: a field that is still local stays unchanged on a pull. Only the two direct connection names are local
+    //(RouteClassModel.Version is the contract's ApiVersion). A new local
     //field must be added here and kept by ProjectMapper.ToLocal: in place it stays by itself, a new object of
     //CreateWithInitOnlyValues has to take it over
     [Fact]
@@ -364,7 +372,11 @@ public sealed class ProjectMapperTests
         ];
 
         // Assert
-        Assert.Equal(["RouteClassModel.Version"], result);
+        Assert.Equal(
+        [
+            "ProjectModel.DevDatabaseDirectConnectionName", "ProjectModel.ProdCopyDatabaseDirectConnectionName",
+            "RouteClassModel.Version"
+        ], result);
     }
 
     //the same content always gives the same hash: what was pulled hashes like the server record, the order of the sets

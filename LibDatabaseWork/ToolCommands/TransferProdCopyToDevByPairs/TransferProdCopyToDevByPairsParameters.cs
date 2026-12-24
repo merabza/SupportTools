@@ -1,4 +1,3 @@
-using AppCliTools.CliParametersDataEdit;
 using Microsoft.Extensions.Logging;
 using ParametersManagement.LibDatabaseParameters;
 using ParametersManagement.LibParameters;
@@ -77,8 +76,7 @@ public sealed class TransferProdCopyToDevByPairsParameters : IParameters
         var databaseServerConnections = new DatabaseServerConnections(supportToolsParameters.DatabaseServerConnections);
 
         (EDatabaseProvider? prodCopyDataProvider, string? prodCopyConnectionString, int prodCopyCommandTimeout) =
-            DbConnectionFactory.GetDataProviderConnectionStringCommandTimeOut(project.ProdCopyDatabaseParameters,
-                databaseServerConnections);
+            DatabaseDirectConnection.GetForProdCopy(project, databaseServerConnections);
 
         if (prodCopyDataProvider is null || prodCopyConnectionString is null)
         {
@@ -88,8 +86,7 @@ public sealed class TransferProdCopyToDevByPairsParameters : IParameters
         }
 
         (EDatabaseProvider? devDataProvider, string? devConnectionString, int devCommandTimeout) =
-            DbConnectionFactory.GetDataProviderConnectionStringCommandTimeOut(project.DevDatabaseParameters,
-                databaseServerConnections);
+            DatabaseDirectConnection.GetForDev(project, databaseServerConnections);
 
         if (devDataProvider is null || devConnectionString is null)
         {

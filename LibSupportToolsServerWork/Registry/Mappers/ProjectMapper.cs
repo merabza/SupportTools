@@ -307,9 +307,12 @@ public static class ProjectMapper
             KeyGuidPart = contract.KeyGuidPart,
             DevDatabaseParameters =
                 DatabaseParametersMapper.ToLocal(contract.DevDatabaseParameters, existing?.DevDatabaseParameters),
+            //კონტრაქტში არ არის (MachineLocalFields.Project), ამიტომ ლოკალური მნიშვნელობა რჩება
+            DevDatabaseDirectConnectionName = existing?.DevDatabaseDirectConnectionName,
             ProdCopyDatabaseParameters =
                 DatabaseParametersMapper.ToLocal(contract.ProdCopyDatabaseParameters,
                     existing?.ProdCopyDatabaseParameters),
+            ProdCopyDatabaseDirectConnectionName = existing?.ProdCopyDatabaseDirectConnectionName,
             RedundantFileNames = existing?.RedundantFileNames ?? [],
             FrontNpmPackageNames = existing?.FrontNpmPackageNames ?? [],
             Endpoints = existing?.Endpoints ?? [],

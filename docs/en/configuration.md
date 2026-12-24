@@ -222,7 +222,7 @@ The core of each registered project. Located at
 |Maintenance page|`MaintenanceGitName` (`IsService` and `IsHtml` projects: the project's git whose `public_html/index.html` is the temporary page)|
 |Migration|`MigrationStartupProjectFilePath`, `MigrationProjectFilePath`|
 |Encryption|`AppSetEnKeysJsonFileName`, `KeyGuidPart`|
-|Database|`DevDatabaseParameters`, `ProdCopyDatabaseParameters`|
+|Database|`DevDatabaseParameters`, `DevDatabaseDirectConnectionName` (optional: the name of a direct, not WebAgent, connection to the Dev database, for the tools that connect to it themselves: Drop Dev Database, Create Dev Database By Migration (`dotnet ef` gets it too), Correct New Database, Recreate Dev Database, Pair ProdCopy and Dev Db Objects, Transfer ProdCopy To Dev By Pairs; empty = the connection of `DevDatabaseParameters`), `ProdCopyDatabaseParameters`, `ProdCopyDatabaseDirectConnectionName` (the same for the ProdCopy database in the two pair tools)|
 |Collections|`Endpoints`, `RouteClasses`, `ServerInfos`, `GitProjectNames`, `FrontNpmPackageNames`, `RedundantFileNames`|
 
 \---

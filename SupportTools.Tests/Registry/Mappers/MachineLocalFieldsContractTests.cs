@@ -20,6 +20,7 @@ public sealed class MachineLocalFieldsContractTests
             .. MachineFieldsOf(typeof(StsDatabasesBackupFilesExchangeDataModel),
                 MachineLocalFields.DatabasesBackupFilesExchange),
             .. MachineFieldsOf(typeof(StsServerDataModel), MachineLocalFields.Server),
+            .. MachineFieldsOf(typeof(StsProjectDataModel), MachineLocalFields.Project),
             .. MachineFieldsOf(typeof(StsDotnetToolDataModel), MachineLocalFields.DotnetTool)
         ];
 

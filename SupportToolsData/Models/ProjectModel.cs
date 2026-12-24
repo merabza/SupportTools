@@ -52,7 +52,15 @@ public sealed class ProjectModel : ItemData
     public string? AppSetEnKeysJsonFileName { get; init; }
     public string? KeyGuidPart { get; init; }
     public DatabaseParameters? DevDatabaseParameters { get; init; }
+
+    //Dev ბაზის სერვერთან პირდაპირი კავშირის სახელი DatabaseServerConnections სიიდან. იყენებენ ინსტრუმენტები, რომლებიც
+    //ბაზას თვითონ უკავშირდებიან (WebAgent-ის გარეშე). აუცილებელი არ არის: თუ ცარიელია, გამოიყენება
+    //DevDatabaseParameters-ის კავშირი. ბაზის სახელი ყოველთვის DevDatabaseParameters-ისაა. არ სინქრონიზდება
+    public string? DevDatabaseDirectConnectionName { get; set; }
     public DatabaseParameters? ProdCopyDatabaseParameters { get; init; }
+
+    //იგივე ProdCopy ბაზისთვის: ცარიელის შემთხვევაში გამოიყენება ProdCopyDatabaseParameters-ის კავშირი
+    public string? ProdCopyDatabaseDirectConnectionName { get; set; }
     public List<string> RedundantFileNames { get; init; } = [];
     public List<string> FrontNpmPackageNames { get; init; } = [];
     public Dictionary<string, EndpointModel> Endpoints { get; init; } = [];

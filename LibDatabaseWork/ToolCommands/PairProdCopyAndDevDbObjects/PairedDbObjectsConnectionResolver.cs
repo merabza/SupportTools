@@ -1,4 +1,3 @@
-using AppCliTools.CliParametersDataEdit;
 using Microsoft.Extensions.Logging;
 using ParametersManagement.LibDatabaseParameters;
 using SupportToolsData.Models;
@@ -42,8 +41,7 @@ public sealed class PairedDbObjectsConnectionResolver
         var databaseServerConnections = new DatabaseServerConnections(supportToolsParameters.DatabaseServerConnections);
 
         (EDatabaseProvider? prodCopyDataProvider, string? prodCopyConnectionString, int _) =
-            DbConnectionFactory.GetDataProviderConnectionStringCommandTimeOut(project.ProdCopyDatabaseParameters,
-                databaseServerConnections);
+            DatabaseDirectConnection.GetForProdCopy(project, databaseServerConnections);
 
         if (prodCopyDataProvider is null || string.IsNullOrWhiteSpace(prodCopyConnectionString))
         {
@@ -52,8 +50,7 @@ public sealed class PairedDbObjectsConnectionResolver
         }
 
         (EDatabaseProvider? devDataProvider, string? devConnectionString, int _) =
-            DbConnectionFactory.GetDataProviderConnectionStringCommandTimeOut(project.DevDatabaseParameters,
-                databaseServerConnections);
+            DatabaseDirectConnection.GetForDev(project, databaseServerConnections);
 
         if (devDataProvider is null || string.IsNullOrWhiteSpace(devConnectionString))
         {

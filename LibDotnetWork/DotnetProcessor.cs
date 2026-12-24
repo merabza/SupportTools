@@ -13,6 +13,9 @@ public sealed class DotnetProcessor
 {
     private const string Dotnet = "dotnet";
     private const string NugetApiKeyVariableName = "NUGET_API_KEY";
+
+    //იგივეა, რაც SystemTools-ის DesignTimeConnection.VariableName, რომელსაც SqlServerDesignTimeDbContextFactory კითხულობს
+    internal const string EfConnectionStringVariableName = "DESIGN_TIME_CONNECTION_STRING";
     private const string WarningCountSuffix = " Warning(s)";
     private const string ErrorCountSuffix = " Error(s)";
     private readonly ILogger? _logger;
@@ -122,24 +125,37 @@ public sealed class DotnetProcessor
     }
 
     public Result EfDropDatabase(string dbContextName, string migrationStartupProjectFilePath,
-        string migrationProjectFileName)
+        string migrationProjectFileName, string? connectionString)
     {
-        return _runProcess(_useConsole, _logger, Dotnet,
-            $"ef database drop --force --context {dbContextName} --startup-project {migrationStartupProjectFilePath} --project {migrationProjectFileName}");
+        return RunEf(
+            $"ef database drop --force --context {dbContextName} --startup-project {migrationStartupProjectFilePath} --project {migrationProjectFileName}",
+            connectionString);
     }
 
     public Result EfAddDatabaseMigration(string migrationName, string dbContextName,
-        string migrationStartupProjectFilePath, string migrationProjectFileName)
+        string migrationStartupProjectFilePath, string migrationProjectFileName, string? connectionString)
     {
-        return _runProcess(_useConsole, _logger, Dotnet,
-            $"ef migrations add \"{migrationName}\" --context {dbContextName} --startup-project {migrationStartupProjectFilePath} --project {migrationProjectFileName}");
+        return RunEf(
+            $"ef migrations add \"{migrationName}\" --context {dbContextName} --startup-project {migrationStartupProjectFilePath} --project {migrationProjectFileName}",
+            connectionString);
     }
 
     public Result EfUpdateDatabaseByMigration(string dbContextName, string migrationStartupProjectFilePath,
-        string migrationProjectFileName)
+        string migrationProjectFileName, string? connectionString)
     {
-        return _runProcess(_useConsole, _logger, Dotnet,
-            $"ef database update --context {dbContextName} --startup-project {migrationStartupProjectFilePath} --project {migrationProjectFileName}");
+        return RunEf(
+            $"ef database update --context {dbContextName} --startup-project {migrationStartupProjectFilePath} --project {migrationProjectFileName}",
+            connectionString);
+    }
+
+    //სტრიქონში პაროლია, ამიტომ --connection არგუმენტით არ გადაეცემა (არგუმენტები კონსოლსა და ლოგში იწერება).
+    //ცარიელისას ცვლადი არ ეძლევა და პროექტი თავის პარამეტრებს იყენებს
+    private Result RunEf(string arguments, string? connectionString)
+    {
+        return _runProcessWithEnvironment(_useConsole, _logger, Dotnet, arguments,
+            string.IsNullOrWhiteSpace(connectionString)
+                ? new Dictionary<string, string>()
+                : new Dictionary<string, string> { [EfConnectionStringVariableName] = connectionString });
     }
 
     public Result Restore(string projectFileFullName)

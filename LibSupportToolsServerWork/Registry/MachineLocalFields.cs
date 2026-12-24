@@ -49,6 +49,13 @@ public static class MachineLocalFields
     //IsLocal = (სერვერის სახელი == CurrentMachineServerName), იხ. ServersIsLocalCalculator
     public static IReadOnlyList<string> Server { get; } = [nameof(ServerDataModel.IsLocal)];
 
+    //Dev და ProdCopy ბაზებთან პირდაპირი კავშირები სერვერის კონტრაქტში არ არის; ProjectMapper.ToLocal მათ ინარჩუნებს
+    public static IReadOnlyList<string> Project { get; } =
+    [
+        nameof(ProjectModel.DevDatabaseDirectConnectionName),
+        nameof(ProjectModel.ProdCopyDatabaseDirectConnectionName)
+    ];
+
     //დაყენებული და ბოლო ვერსია და გამოსაძახებელი ბრძანება ამ კომპიუტერისაა
     public static IReadOnlyList<string> DotnetTool { get; } =
     [

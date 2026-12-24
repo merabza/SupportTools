@@ -5,6 +5,7 @@ using System.Threading;
 using LibDotnetWork;
 using Microsoft.Extensions.Logging;
 using Moq;
+using SystemTools.DatabaseToolsShared;
 using SystemTools.SharedKernel;
 using Xunit;
 
@@ -75,18 +76,6 @@ public sealed class DotnetProcessorTests
             {
                 "user secrets", x => x.InitUserSecrets(@"C:\Work\App\App.csproj"),
                 @"user-secrets init --project C:\Work\App\App.csproj"
-            },
-            {
-                "drop database", x => x.EfDropDatabase("AppDbContext", "Start.csproj", "Db.csproj"),
-                "ef database drop --force --context AppDbContext --startup-project Start.csproj --project Db.csproj"
-            },
-            {
-                "add migration", x => x.EfAddDatabaseMigration("Initial", "AppDbContext", "Start.csproj", "Db.csproj"),
-                "ef migrations add \"Initial\" --context AppDbContext --startup-project Start.csproj --project Db.csproj"
-            },
-            {
-                "update database", x => x.EfUpdateDatabaseByMigration("AppDbContext", "Start.csproj", "Db.csproj"),
-                "ef database update --context AppDbContext --startup-project Start.csproj --project Db.csproj"
             },
             { "restore", x => x.Restore("App.csproj"), "restore App.csproj" },
             {
@@ -238,6 +227,62 @@ public sealed class DotnetProcessorTests
         Assert.Equal(new Dictionary<string, string> { ["NUGET_API_KEY"] = "fake-api-key-1" }, run.EnvironmentVariables);
         Assert.Empty(_runner.Runs);
         Assert.Same(_runner.Result, result);
+    }
+
+    public static TheoryData<string, Func<DotnetProcessor, string?, Result>, string> EfCommands =>
+        new()
+        {
+            {
+                "drop database", (x, c) => x.EfDropDatabase("AppDbContext", "Start.csproj", "Db.csproj", c),
+                "ef database drop --force --context AppDbContext --startup-project Start.csproj --project Db.csproj"
+            },
+            {
+                "add migration",
+                (x, c) => x.EfAddDatabaseMigration("Initial", "AppDbContext", "Start.csproj", "Db.csproj", c),
+                "ef migrations add \"Initial\" --context AppDbContext --startup-project Start.csproj --project Db.csproj"
+            },
+            {
+                "update database",
+                (x, c) => x.EfUpdateDatabaseByMigration("AppDbContext", "Start.csproj", "Db.csproj", c),
+                "ef database update --context AppDbContext --startup-project Start.csproj --project Db.csproj"
+            }
+        };
+
+    //the connection string holds a password, so it goes only through the environment
+    [Theory]
+    [MemberData(nameof(EfCommands))]
+    public void EfCommands_GiveTheConnectionStringOnlyThroughTheEnvironment(string name,
+        Func<DotnetProcessor, string?, Result> command, string expectedArguments)
+    {
+        // Arrange
+        _runner.Result = Result.Failure(Error.Failure("Fake", name));
+
+        // Act
+        Result result = command(CreateSut(), "fake-connection");
+
+        // Assert
+        FakeDotnetEnvironmentRun run = Assert.Single(_runner.EnvironmentRuns);
+        Assert.Equal("dotnet", run.ProgramFileName);
+        Assert.Equal(expectedArguments, run.Arguments);
+        Assert.Equal(new Dictionary<string, string> { [DesignTimeConnection.VariableName] = "fake-connection" },
+            run.EnvironmentVariables);
+        Assert.Empty(_runner.Runs);
+        Assert.Same(_runner.Result, result);
+    }
+
+    [Theory]
+    [MemberData(nameof(EfCommands))]
+    public void EfCommands_WhenThereIsNoConnectionString_GiveNoVariable(string name,
+        Func<DotnetProcessor, string?, Result> command, string expectedArguments)
+    {
+        // Act
+        Result result = command(CreateSut(), null);
+
+        // Assert
+        Assert.True(result.IsSuccess, name);
+        FakeDotnetEnvironmentRun run = Assert.Single(_runner.EnvironmentRuns);
+        Assert.Equal(expectedArguments, run.Arguments);
+        Assert.Empty(run.EnvironmentVariables);
     }
 
     //without a key the push gets no variable, as it got no --api-key before

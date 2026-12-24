@@ -11,26 +11,33 @@ public sealed class DatabaseDropperMigrationToolCommand : MigrationToolCommand
 {
     private const string ActionName = "Drop Database";
     private const string ActionDescription = "Drop Database";
-    private readonly ILogger _logger;
+    private readonly DotnetProcessor _dotnetProcessor;
 
     //პარამეტრები მოეწოდება პირდაპირ კონსტრუქტორში
-    // ReSharper disable once ConvertToPrimaryConstructor
     public DatabaseDropperMigrationToolCommand(ILogger logger, DatabaseMigrationParameters databaseMigrationParameters,
-        IParametersManager? parametersManager) : base(logger, ActionName, databaseMigrationParameters,
-        parametersManager, ActionDescription)
+        IParametersManager? parametersManager) : this(logger, databaseMigrationParameters, parametersManager,
+        new DotnetProcessor(logger, true))
     {
-        _logger = logger;
+    }
+
+    //DotnetProcessor პარამეტრადაა გამოტანილი, რომ ტესტებმა dotnet არ გაუშვან
+    // ReSharper disable once ConvertToPrimaryConstructor
+    internal DatabaseDropperMigrationToolCommand(ILogger logger,
+        DatabaseMigrationParameters databaseMigrationParameters, IParametersManager? parametersManager,
+        DotnetProcessor dotnetProcessor) : base(logger, ActionName, databaseMigrationParameters, parametersManager,
+        ActionDescription)
+    {
+        _dotnetProcessor = dotnetProcessor;
     }
 
     private DatabaseMigrationParameters DatabaseMigrationParameters => (DatabaseMigrationParameters)Par;
 
     protected override ValueTask<bool> RunAction(CancellationToken cancellationToken = default)
     {
-        var dotnetProcessor = new DotnetProcessor(_logger, true);
-
         //ბაზის წაშლა
-        return ValueTask.FromResult(dotnetProcessor.EfDropDatabase(DatabaseMigrationParameters.DbContextName,
+        return ValueTask.FromResult(_dotnetProcessor.EfDropDatabase(DatabaseMigrationParameters.DbContextName,
             DatabaseMigrationParameters.MigrationStartupProjectFilePath,
-            DatabaseMigrationParameters.MigrationProjectFileName).IsSuccess);
+            DatabaseMigrationParameters.MigrationProjectFileName, DatabaseMigrationParameters.EfConnectionString)
+            .IsSuccess);
     }
 }

@@ -24,7 +24,8 @@ public sealed class ProjectCruder : ParCruder<ProjectModel>
     //მონაცემთა ბაზასთან დაკავშირებული ველები. UsesDatabase-გამორთულ პროექტში იმალება
     private static readonly string[] DatabaseFieldNames =
     [
-        nameof(ProjectModel.DevDatabaseParameters), nameof(ProjectModel.ProdCopyDatabaseParameters),
+        nameof(ProjectModel.DevDatabaseParameters), nameof(ProjectModel.DevDatabaseDirectConnectionName),
+        nameof(ProjectModel.ProdCopyDatabaseParameters), nameof(ProjectModel.ProdCopyDatabaseDirectConnectionName),
         nameof(ProjectModel.DbContextName), nameof(ProjectModel.DataSeederRulesByTableStartupProjectFilePath),
         nameof(ProjectModel.OldDataConvertorForDataSeeder), nameof(ProjectModel.MigrationStartupProjectFilePath),
         nameof(ProjectModel.MigrationProjectFilePath), nameof(ProjectModel.PairedDbObjectsResultFileName)
@@ -84,8 +85,12 @@ public sealed class ProjectCruder : ParCruder<ProjectModel>
         fieldEditors.Add(new BoolFieldEditor(nameof(ProjectModel.UsesDatabase), true));
         fieldEditors.Add(new DatabaseParametersFieldEditor(application, logger, httpClientFactory,
             nameof(ProjectModel.DevDatabaseParameters), parametersManager));
+        fieldEditors.Add(new DatabaseServerConnectionNameFieldEditor(application, logger, httpClientFactory,
+            nameof(ProjectModel.DevDatabaseDirectConnectionName), parametersManager, true));
         fieldEditors.Add(new DatabaseParametersFieldEditor(application, logger, httpClientFactory,
             nameof(ProjectModel.ProdCopyDatabaseParameters), parametersManager));
+        fieldEditors.Add(new DatabaseServerConnectionNameFieldEditor(application, logger, httpClientFactory,
+            nameof(ProjectModel.ProdCopyDatabaseDirectConnectionName), parametersManager, true));
         fieldEditors.Add(new TextFieldEditor(nameof(ProjectModel.DbContextName)));
         //fieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.SolutionFileNameWithMigrationProject)));
         fieldEditors.Add(new FilePathFieldEditor(nameof(ProjectModel.DataSeederRulesByTableStartupProjectFilePath)));

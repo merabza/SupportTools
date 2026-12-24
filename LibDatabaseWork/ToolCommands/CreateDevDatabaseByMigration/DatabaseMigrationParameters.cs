@@ -5,6 +5,7 @@ using ParametersManagement.LibDatabaseParameters;
 using ParametersManagement.LibParameters;
 using SupportToolsData.Models;
 using SystemTools.SharedKernel;
+using SystemTools.SystemToolsShared;
 using ToolsManagement.DatabasesManagement;
 using ToolsManagement.DatabasesManagement.Errors;
 
@@ -14,7 +15,7 @@ public sealed class DatabaseMigrationParameters : IParameters
 {
     // ReSharper disable once ConvertToPrimaryConstructor
     private DatabaseMigrationParameters(string migrationStartupProjectFilePath, string migrationProjectFileName,
-        string dbContextName, IDatabaseManager databaseManager, string databaseName)
+        string dbContextName, IDatabaseManager databaseManager, string databaseName, string? efConnectionString)
     {
         MigrationStartupProjectFilePath = migrationStartupProjectFilePath;
         MigrationProjectFileName = migrationProjectFileName;
@@ -22,6 +23,7 @@ public sealed class DatabaseMigrationParameters : IParameters
         //SolutionFileNameWithMigrationProject = solutionFileNameWithMigrationProject;
         DatabaseManager = databaseManager;
         DatabaseName = databaseName;
+        EfConnectionString = efConnectionString;
     }
 
     public string MigrationStartupProjectFilePath { get; set; }
@@ -32,6 +34,9 @@ public sealed class DatabaseMigrationParameters : IParameters
     //public string SolutionFileNameWithMigrationProject { get; }
     public IDatabaseManager DatabaseManager { get; }
     public string DatabaseName { get; }
+
+    //dotnet ef-ისთვის გადასაცემი კავშირი. null ნიშნავს, რომ პროექტი თავის პარამეტრებს იყენებს
+    public string? EfConnectionString { get; }
 
     public bool CheckBeforeSave()
     {
@@ -99,6 +104,14 @@ public sealed class DatabaseMigrationParameters : IParameters
         }
 
         var databaseServerConnections = new DatabaseServerConnections(supportToolsParameters.DatabaseServerConnections);
+
+        if (!TryGetEfConnectionString(project, databaseServerConnections, out string? efConnectionString))
+        {
+            logger.LogError("Direct connection to the Dev database is not found for Project {ProjectName}",
+                projectName);
+            return null;
+        }
+
         var apiClients = new ApiClients(supportToolsParameters.ApiClients);
 
         Result<IDatabaseManager> createDatabaseManagerResult = DatabaseManagersFactory.CreateDatabaseManager(appName,
@@ -114,8 +127,20 @@ public sealed class DatabaseMigrationParameters : IParameters
 
         var databaseMigrationParameters = new DatabaseMigrationParameters(project.MigrationStartupProjectFilePath,
             project.MigrationProjectFilePath, project.DbContextName, createDatabaseManagerResult.Value,
-            devDatabaseParameters.DatabaseName);
+            devDatabaseParameters.DatabaseName, efConnectionString);
 
         return databaseMigrationParameters;
+    }
+
+    //dotnet ef იმავე ბაზას უნდა დაუკავშირდეს, რომელსაც დანარჩენი ნაბიჯები. ცვლადს მხოლოდ
+    //SqlServerDesignTimeDbContextFactory კითხულობს, ამიტომ სხვა ტიპის ბაზის პროექტი თავის პარამეტრებზე რჩება
+    internal static bool TryGetEfConnectionString(ProjectModel project,
+        DatabaseServerConnections databaseServerConnections, out string? efConnectionString)
+    {
+        (EDatabaseProvider? dataProvider, string? connectionString, _) =
+            DatabaseDirectConnection.GetForDev(project, databaseServerConnections);
+
+        efConnectionString = dataProvider == EDatabaseProvider.SqlServer ? connectionString : null;
+        return dataProvider is not null && connectionString is not null;
     }
 }

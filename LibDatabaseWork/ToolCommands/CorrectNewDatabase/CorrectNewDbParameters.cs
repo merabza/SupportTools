@@ -1,6 +1,5 @@
 //Created by ProjectParametersClassCreator at 5/9/2021 13:38:34
 
-using AppCliTools.CliParametersDataEdit;
 using Microsoft.Extensions.Logging;
 using ParametersManagement.LibDatabaseParameters;
 using ParametersManagement.LibParameters;
@@ -48,8 +47,7 @@ public sealed class CorrectNewDbParameters : IParameters
         var databaseServerConnections = new DatabaseServerConnections(supportToolsParameters.DatabaseServerConnections);
 
         (EDatabaseProvider? devDataProvider, string? devConnectionString, int commandTimeout) =
-            DbConnectionFactory.GetDataProviderConnectionStringCommandTimeOut(project.DevDatabaseParameters,
-                databaseServerConnections);
+            DatabaseDirectConnection.GetForDev(project, databaseServerConnections);
 
         if (devDataProvider is null || devConnectionString is null)
         {

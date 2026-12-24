@@ -16,15 +16,25 @@ public sealed partial class DatabaseMigrationCreatorMigrationToolCommand : Migra
 {
     private const string ActionName = "Database Migration Initial";
     private const string ActionDescription = "Database Migration Initial";
+    private readonly DotnetProcessor _dotnetProcessor;
     private readonly ILogger _logger;
 
     //პარამეტრები მოეწოდება პირდაპირ კონსტრუქტორში
-    // ReSharper disable once ConvertToPrimaryConstructor
     public DatabaseMigrationCreatorMigrationToolCommand(ILogger logger,
-        DatabaseMigrationParameters databaseMigrationParameters, IParametersManager? parametersManager) : base(logger,
-        ActionName, databaseMigrationParameters, parametersManager, ActionDescription)
+        DatabaseMigrationParameters databaseMigrationParameters, IParametersManager? parametersManager) : this(logger,
+        databaseMigrationParameters, parametersManager, new DotnetProcessor(logger, true))
+    {
+    }
+
+    //DotnetProcessor პარამეტრადაა გამოტანილი, რომ ტესტებმა dotnet არ გაუშვან
+    // ReSharper disable once ConvertToPrimaryConstructor
+    internal DatabaseMigrationCreatorMigrationToolCommand(ILogger logger,
+        DatabaseMigrationParameters databaseMigrationParameters, IParametersManager? parametersManager,
+        DotnetProcessor dotnetProcessor) : base(logger, ActionName, databaseMigrationParameters, parametersManager,
+        ActionDescription)
     {
         _logger = logger;
+        _dotnetProcessor = dotnetProcessor;
     }
 
     private DatabaseMigrationParameters DatabaseMigrationParameters => (DatabaseMigrationParameters)Par;
@@ -102,27 +112,26 @@ public sealed partial class DatabaseMigrationCreatorMigrationToolCommand : Migra
             }
         }
 
-        var dotnetProcessor = new DotnetProcessor(_logger, true);
-
         if (!migrationProjectFileExistsInStartupProjectReferences)
         {
-            dotnetProcessor.AddReferenceToProject(migrationStartupProjectFilePath, migrationProjectFileName);
+            _dotnetProcessor.AddReferenceToProject(migrationStartupProjectFilePath, migrationProjectFileName);
         }
 
         _logger.LogInformation("Create Initial Migration");
         string dbContextName = DatabaseMigrationParameters.DbContextName;
+        string? efConnectionString = DatabaseMigrationParameters.EfConnectionString;
 
         //ბაზის მიგრაციის დაწყება
-        if (dotnetProcessor.EfAddDatabaseMigration("Initial", dbContextName, migrationStartupProjectFilePath,
-                migrationProjectFileName).IsFailure)
+        if (_dotnetProcessor.EfAddDatabaseMigration("Initial", dbContextName, migrationStartupProjectFilePath,
+                migrationProjectFileName, efConnectionString).IsFailure)
         {
             return false;
         }
 
         _logger.LogInformation("Update Database for Initial");
         //ბაზის განახლება
-        if (dotnetProcessor.EfUpdateDatabaseByMigration(dbContextName,
-                migrationStartupProjectFilePath, migrationProjectFileName).IsFailure)
+        if (_dotnetProcessor.EfUpdateDatabaseByMigration(dbContextName,
+                migrationStartupProjectFilePath, migrationProjectFileName, efConnectionString).IsFailure)
         {
             return false;
         }
@@ -147,8 +156,9 @@ public sealed partial class DatabaseMigrationCreatorMigrationToolCommand : Migra
 
         _logger.LogInformation("Create sql Migration");
         //ბაზის sql მიგრაციის დაწყება
-        if (dotnetProcessor
-            .EfAddDatabaseMigration("Sql", dbContextName, migrationStartupProjectFilePath, migrationProjectFileName)
+        if (_dotnetProcessor
+            .EfAddDatabaseMigration("Sql", dbContextName, migrationStartupProjectFilePath, migrationProjectFileName,
+                efConnectionString)
             .IsFailure)
         {
             return false;
@@ -186,8 +196,9 @@ public sealed partial class DatabaseMigrationCreatorMigrationToolCommand : Migra
 
         _logger.LogInformation("Update Database for sql Migration");
         //ბაზის განახლება
-        return dotnetProcessor
-            .EfUpdateDatabaseByMigration(dbContextName, migrationStartupProjectFilePath, migrationProjectFileName)
+        return _dotnetProcessor
+            .EfUpdateDatabaseByMigration(dbContextName, migrationStartupProjectFilePath, migrationProjectFileName,
+                efConnectionString)
             .IsSuccess;
     }
 

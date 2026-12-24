@@ -227,7 +227,7 @@ bootstrap API client-ი არასოდეს სინქრონიზდ
 |დროებითი გვერდი|`MaintenanceGitName` (`IsService` და `IsHtml` პროექტები: პროექტის ის გიტი, რომლის `public_html/index.html` დროებითი გვერდია)|
 |მიგრაცია|`MigrationStartupProjectFilePath`, `MigrationProjectFilePath`|
 |შიფვრა|`AppSetEnKeysJsonFileName`, `KeyGuidPart`|
-|ბაზა|`DevDatabaseParameters`, `ProdCopyDatabaseParameters`|
+|ბაზა|`DevDatabaseParameters`, `DevDatabaseDirectConnectionName` (არასავალდებულო: Dev ბაზასთან პირდაპირი, WebAgent-ის გარეშე, კავშირის სახელი იმ ინსტრუმენტებისთვის, რომლებიც ბაზას თვითონ უკავშირდებიან: Drop Dev Database, Create Dev Database By Migration (მას `dotnet ef`-იც იღებს), Correct New Database, Recreate Dev Database, Pair ProdCopy and Dev Db Objects, Transfer ProdCopy To Dev By Pairs; ცარიელი = `DevDatabaseParameters`-ის კავშირი), `ProdCopyDatabaseParameters`, `ProdCopyDatabaseDirectConnectionName` (იგივე ProdCopy ბაზისთვის Pair და Transfer ინსტრუმენტებში)|
 |კოლექციები|`Endpoints`, `RouteClasses`, `ServerInfos`, `GitProjectNames`, `FrontNpmPackageNames`, `RedundantFileNames`|
 
 \---

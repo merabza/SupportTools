@@ -31,13 +31,14 @@ public class DatabaseReCreatorMigrationToolCommandFactoryStrategy(
 
         var dmpForReCreator = DatabaseMigrationParameters.Create(app.AppName, logger, httpClientFactory,
             supportToolsParameters, projectName);
-        var correctNewDbParametersForRecreate =
-            CorrectNewDbParameters.Create(logger, supportToolsParameters, projectName);
         if (dmpForReCreator is null)
         {
             StShared.WriteErrorLine("dmpForReCreator is null", true);
             return new ValueTask<IToolCommand?>((IToolCommand?)null);
         }
+
+        var correctNewDbParametersForRecreate =
+            CorrectNewDbParameters.Create(logger, supportToolsParameters, projectName);
 
         ProjectModel? project = supportToolsParameters.GetProject(projectName);
         if (project == null)
