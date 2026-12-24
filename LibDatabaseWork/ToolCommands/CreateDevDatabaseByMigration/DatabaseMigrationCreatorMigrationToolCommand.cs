@@ -164,17 +164,18 @@ public sealed partial class DatabaseMigrationCreatorMigrationToolCommand : Migra
             return false;
         }
 
-        FileInfo? sqlMigrationFile = migrationsFolder?.GetFiles("??????????????_Sql.cs").SingleOrDefault();
-        if (sqlMigrationFile == null)
-        {
-            _logger.LogError("sql Migration File Not found");
-            return false;
-        }
-
+        //Migrations ფოლდერი შეიძლება დასაწყისში არ არსებობდა და EF-მა შექმნა, ამიტომ თავიდან ვეძებთ
         migrationsFolder = migrationProjectFile.Directory?.GetDirectories("Migrations").SingleOrDefault();
         if (migrationsFolder is null)
         {
             _logger.LogError("Migrations Folder Not found");
+            return false;
+        }
+
+        FileInfo? sqlMigrationFile = migrationsFolder.GetFiles("??????????????_Sql.cs").SingleOrDefault();
+        if (sqlMigrationFile == null)
+        {
+            _logger.LogError("sql Migration File Not found");
             return false;
         }
 

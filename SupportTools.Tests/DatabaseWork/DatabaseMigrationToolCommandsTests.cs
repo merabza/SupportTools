@@ -196,6 +196,46 @@ public sealed class DatabaseMigrationToolCommandsTests : IDisposable
         Assert.Contains("Update Database for sql Migration", _context.Information);
     }
 
+    //the first run of a new project: dotnet ef creates the Migrations folder
+    [Fact]
+    public async Task Create_WhenEfCreatesTheMigrationsFolder_AddsTheSqlMigration()
+    {
+        // Arrange
+        AddSqlFolder();
+        Directory.Delete(_migrationsFolder);
+        _runner.OnRun = arguments =>
+        {
+            Directory.CreateDirectory(_migrationsFolder);
+            WriteSqlMigration(arguments, "public partial class Sql : Migration");
+        };
+
+        // Act
+        bool result = await CreateCreator().Run(CancellationToken.None);
+
+        // Assert
+        Assert.True(result);
+        Assert.Empty(_context.Errors);
+        Assert.Equal(4, _runner.EnvironmentRuns.Count);
+        string code = await File.ReadAllTextAsync(Path.Combine(_migrationsFolder, "20260102000000_Sql.cs"));
+        Assert.Contains("public sealed partial class Sql : Migration", code, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Create_WhenThereIsNoMigrationsFolderAfterEf_Fails()
+    {
+        // Arrange
+        AddSqlFolder();
+        Directory.Delete(_migrationsFolder);
+
+        // Act
+        bool result = await CreateCreator().Run(CancellationToken.None);
+
+        // Assert
+        Assert.False(result);
+        Assert.Equal(["Migrations Folder Not found"], _context.Errors);
+        Assert.Equal(3, _runner.EnvironmentRuns.Count);
+    }
+
     [Fact]
     public async Task Create_WhenEfWritesNoSqlMigration_Fails()
     {
