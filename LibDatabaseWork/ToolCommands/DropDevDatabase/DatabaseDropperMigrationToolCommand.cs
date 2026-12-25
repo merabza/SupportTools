@@ -36,8 +36,8 @@ public sealed class DatabaseDropperMigrationToolCommand : MigrationToolCommand
     {
         //ბაზის წაშლა
         return ValueTask.FromResult(_dotnetProcessor.EfDropDatabase(DatabaseMigrationParameters.DbContextName,
-            DatabaseMigrationParameters.MigrationStartupProjectFilePath,
-            DatabaseMigrationParameters.MigrationProjectFileName, DatabaseMigrationParameters.EfConnectionString)
+                DatabaseMigrationParameters.MigrationStartupProjectFilePath,
+                DatabaseMigrationParameters.MigrationProjectFileName, DatabaseMigrationParameters.EfConnectionString)
             .IsSuccess);
     }
 }

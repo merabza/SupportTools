@@ -26,7 +26,9 @@ public sealed class CreatePackageAndUploadTests : IDisposable
     private const string Runtime = "win-x64";
     private const string ServerName = "Srv";
     private const string EnvironmentName = "Prod";
+
     private const string ProjectName = "MyApp";
+
     //SupportTools#35: the package name has no server and environment
     private const string FilePrefix = $"{ProjectName}-{Runtime}-";
 
@@ -213,6 +215,38 @@ public sealed class CreatePackageAndUploadTests : IDisposable
         string?[] call = Assert.Single(_publishCalls);
         Assert.Equal("staging", call[4]);
         Assert.Contains((LogLevel.Information, "SPA env mode: staging"), _logger.Messages);
+    }
+
+    //the temporary name points into a folder that does not exist, so the copy into the exchange storage fails
+    [Fact]
+    public async Task Run_WhenTheUploadFails_ReturnsFalse()
+    {
+        // Arrange
+        CreatePackageAndUpload sut = Create(uploadTempExtension: "missing/up");
+
+        // Act
+        bool result = await sut.Run();
+
+        // Assert
+        Assert.False(result);
+        Assert.Contains(_logger.Messages,
+            x => x.Level == LogLevel.Error &&
+                 x.Message.StartsWith($"cannot upload file {ProjectName}-", StringComparison.Ordinal));
+        Assert.Empty(Directory.GetFiles(_exchangeFolder));
+    }
+
+    [Fact]
+    public async Task Run_WhenServerInfoHasNoSpaEnvMode_DoesNotLogIt()
+    {
+        // Arrange
+        CreatePackageAndUpload sut = Create();
+
+        // Act
+        bool result = await sut.Run();
+
+        // Assert
+        Assert.True(result);
+        Assert.DoesNotContain(_logger.Messages, x => x.Message.StartsWith("SPA env mode:", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -476,12 +510,13 @@ public sealed class CreatePackageAndUploadTests : IDisposable
     private CreatePackageAndUpload Create(string serverName = ServerName, string environmentName = EnvironmentName,
         string? projectFileName = null, string projectName = ProjectName, string? workFolder = null,
         string dateMask = DateMask, string? exchangeFolder = null, SmartSchema? localSmartSchema = null,
-        Func<string, string, string, string, string?, bool>? publishRelease = null, string? spaEnvMode = null)
+        Func<string, string, string, string, string?, bool>? publishRelease = null, string? spaEnvMode = null,
+        string uploadTempExtension = "up")
     {
         //the exchange keeps the newest package, the work folder keeps none unless the test says otherwise
         return new CreatePackageAndUpload(_logger, projectName, projectFileName ?? _projectFileName,
             new ServerInfoModel { ServerName = serverName, EnvironmentName = environmentName, SpaEnvMode = spaEnvMode },
-            workFolder ?? _workFolder, dateMask, Runtime, ["appsettings.Development.json", " "], "up",
+            workFolder ?? _workFolder, dateMask, Runtime, ["appsettings.Development.json", " "], uploadTempExtension,
             new FileStorageData { FileStoragePath = exchangeFolder ?? _exchangeFolder },
             localSmartSchema ?? new SmartSchema(), KeepNewestSmartSchema(), question =>
             {

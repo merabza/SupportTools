@@ -114,9 +114,11 @@ public sealed class CreateServiceInstallScriptToolActionTests : IDisposable
     {
         string script = await CreateScript([]);
 
-        int stop = script.IndexOf("\nsudo systemctl stop $serviceEnvName.service 2>/dev/null\n", StringComparison.Ordinal);
+        int stop = script.IndexOf("\nsudo systemctl stop $serviceEnvName.service 2>/dev/null\n",
+            StringComparison.Ordinal);
         int kill = script.IndexOf("\n  sudo kill $(pgrep -f \"$mainDllFileName\")\n", StringComparison.Ordinal);
-        int forceKill = script.IndexOf("\n    sudo kill -9 $(pgrep -f \"$mainDllFileName\")\n", StringComparison.Ordinal);
+        int forceKill = script.IndexOf("\n    sudo kill -9 $(pgrep -f \"$mainDllFileName\")\n",
+            StringComparison.Ordinal);
         int removeOldFiles = script.IndexOf("\nrm -rf $projectInstallFullPath/*\n", StringComparison.Ordinal);
         Assert.True(stop > 0 && kill > stop && forceKill > kill && removeOldFiles > forceKill);
         Assert.DoesNotContain("grep $serviceEnvName", script, StringComparison.Ordinal);

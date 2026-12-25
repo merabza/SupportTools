@@ -11,8 +11,7 @@ public sealed class InstallerBaseParametersTests
     [InlineData("ELITE", "ELITE", true)]
     [InlineData("Elite", "ELITE", false)]
     [InlineData("PAZISI", "ELITE", false)]
-    public void LocalServerNameMatchesMachineName_ComparesWithCase(string serverName, string machineName,
-        bool expected)
+    public void LocalServerNameMatchesMachineName_ComparesWithCase(string serverName, string machineName, bool expected)
     {
         Assert.Equal(expected, InstallerBaseParameters.LocalServerNameMatchesMachineName(serverName, machineName));
     }

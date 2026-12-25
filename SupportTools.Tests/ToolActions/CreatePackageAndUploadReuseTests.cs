@@ -17,7 +17,7 @@ using Xunit;
 
 namespace SupportTools.Tests.ToolActions;
 
-//Program Updater: a package of the same runtime and SPA env mode (its name has no server) that is newer than the last
+//Program Updater and Prog Publisher (which asks first): a package of the same runtime and SPA env mode (its name has no server) that is newer than the last
 //commit of the project's gits is used instead of a new build and a new upload. The gits are real throwaway repositories, the exchange storage is
 //a local folder and the package holds a real assembly (xunit's) under the main project's DLL name
 [Collection(ConsoleCaptureCollection.Name)]
@@ -88,6 +88,72 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
     }
 
     [Fact]
+    public async Task Run_WhenTheRebuildIsRefused_KeepsThePackage()
+    {
+        // Arrange
+        string package = AddPackage(DateTime.Now.AddHours(1));
+        List<string> questions = [];
+        CreatePackageAndUpload sut = Create(Reuse(), confirmRebuild: question =>
+        {
+            questions.Add(question);
+            return false;
+        });
+
+        // Act
+        bool result = await sut.Run();
+
+        // Assert
+        Assert.True(result);
+        Assert.Equal(
+            [$"Package {package} (version {ExpectedVersion}) is newer than the last commit. Build it again anyway?"],
+            questions);
+        Assert.Empty(_publishCalls);
+        Assert.Equal(ExpectedVersion, sut.AssemblyVersion);
+        Assert.Equal([package], Directory.GetFiles(_exchangeFolder).Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public async Task Run_WhenTheRebuildIsConfirmed_BuildsAndUploads()
+    {
+        // Arrange
+        string package = AddPackage(DateTime.Now);
+        CreatePackageAndUpload sut = Create(Reuse(), confirmRebuild: _ => true);
+
+        // Act
+        bool result = await sut.Run();
+
+        // Assert
+        Assert.True(result);
+        Assert.Single(_publishCalls);
+        Assert.StartsWith("2.3.", sut.AssemblyVersion, StringComparison.Ordinal);
+        Assert.Contains(Directory.GetFiles(_exchangeFolder), x => Path.GetFileName(x) != package);
+        Assert.Empty(Directory.GetFileSystemEntries(_workFolder));
+        Assert.Contains((LogLevel.Information, "Building the package: the user asked to build it again"),
+            _logger.Messages);
+    }
+
+    [Fact]
+    public async Task Run_WhenTheBuildIsNeeded_DoesNotAskAboutTheRebuild()
+    {
+        // Arrange
+        AddPackage(DateTime.Now.AddHours(1));
+        await File.WriteAllTextAsync(Path.Combine(_gitFolder, "new.txt"), "x");
+        List<string> questions = [];
+
+        // Act
+        bool result = await Create(Reuse(), confirmRebuild: question =>
+        {
+            questions.Add(question);
+            return false;
+        }).Run();
+
+        // Assert
+        Assert.True(result);
+        Assert.Empty(questions);
+        Assert.Single(_publishCalls);
+    }
+
+    [Fact]
     public async Task Run_WhenThePackageHasAnotherSpaEnvMode_Builds()
     {
         // Arrange
@@ -117,8 +183,7 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
         // Assert
         Assert.True(result);
         Assert.Empty(_publishCalls);
-        Assert.Contains(_logger.Messages,
-            x => x.Message.StartsWith($"Package {package} ", StringComparison.Ordinal));
+        Assert.Contains(_logger.Messages, x => x.Message.StartsWith($"Package {package} ", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -204,8 +269,7 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
         AddPackage(DateTime.Now.AddHours(1));
 
         // Act
-        bool result =
-            await Create(new BuiltPackageReuseParameters([], "the project has no gits", null)).Run();
+        bool result = await Create(new BuiltPackageReuseParameters([], "the project has no gits", null)).Run();
 
         // Assert
         Assert.True(result);
@@ -462,7 +526,7 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
     }
 
     private CreatePackageAndUpload Create(BuiltPackageReuseParameters? reuse, string? exchangeFolder = null,
-        string? spaEnvMode = null)
+        string? spaEnvMode = null, Func<string, bool>? confirmRebuild = null)
     {
         //the git folders of the test repository, unless the test gives its own
         if (reuse is { GitFolders.Count: 0, GitFoldersError: null })
@@ -472,13 +536,13 @@ public sealed class CreatePackageAndUploadReuseTests : IDisposable
 
         return new CreatePackageAndUpload(_logger, ProjectName, _projectFileName,
             new ServerInfoModel { ServerName = "Srv", EnvironmentName = "Prod", SpaEnvMode = spaEnvMode }, _workFolder,
-            DateMask, Runtime, [],
-            "up", new FileStorageData { FileStoragePath = exchangeFolder ?? _exchangeFolder }, new SmartSchema(),
+            DateMask, Runtime, [], "up", new FileStorageData { FileStoragePath = exchangeFolder ?? _exchangeFolder },
+            new SmartSchema(),
             new SmartSchema
             {
                 LastPreserveCount = 1,
                 Details = [new SmartSchemaDetail { PeriodType = EPeriodType.Day, PreserveCount = 1 }]
-            }, _ => false, Publish, reuse);
+            }, _ => false, Publish, reuse, confirmRebuild);
     }
 
     private static string PackageName(DateTime time, string? spaEnvMode = null)

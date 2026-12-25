@@ -30,16 +30,16 @@ public sealed class ServiceUpdaterToolCommand : ToolCommand
 
     public ServiceUpdaterToolCommand(string appName, ILogger logger, IHttpClientFactory httpClientFactory,
         ServiceUpdaterParameters programServiceUpdaterParameters, IParametersManager parametersManager,
-        bool useConsole) : this(appName, logger, httpClientFactory, programServiceUpdaterParameters,
-        parametersManager, useConsole, useConsole ? question => Inputer.InputBool(question, false, false) : null)
+        bool useConsole) : this(appName, logger, httpClientFactory, programServiceUpdaterParameters, parametersManager,
+        useConsole, useConsole ? question => Inputer.InputBool(question, false, false) : null)
     {
     }
 
     //გადაინსტალირების კითხვა პარამეტრადაა გამოტანილი, რომ ტესტებმა კონსოლი არ წაიკითხონ; null - კითხვა არ ისმება
     internal ServiceUpdaterToolCommand(string appName, ILogger logger, IHttpClientFactory httpClientFactory,
-        ServiceUpdaterParameters programServiceUpdaterParameters, IParametersManager parametersManager,
-        bool useConsole, Func<string, bool>? confirmReinstall) : base(logger, ActionName,
-        programServiceUpdaterParameters, parametersManager, ActionDescription, useConsole)
+        ServiceUpdaterParameters programServiceUpdaterParameters, IParametersManager parametersManager, bool useConsole,
+        Func<string, bool>? confirmReinstall) : base(logger, ActionName, programServiceUpdaterParameters,
+        parametersManager, ActionDescription, useConsole)
     {
         _confirmReinstall = confirmReinstall;
         _appName = appName;

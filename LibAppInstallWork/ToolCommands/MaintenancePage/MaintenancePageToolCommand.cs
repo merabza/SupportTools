@@ -68,8 +68,8 @@ public sealed class MaintenancePageToolCommand : ToolCommand
                 await File.ReadAllTextAsync(_parameters.PageFileName, cancellationToken), cancellationToken);
         if (result.IsFailure)
         {
-            StShared.WriteErrorLine(
-                $"Maintenance page of {siteDomain} is not turned {(turnOn ? "on" : "off")}", true, _logger);
+            StShared.WriteErrorLine($"Maintenance page of {siteDomain} is not turned {(turnOn ? "on" : "off")}", true,
+                _logger);
             result.Error.PrintErrorsOnConsole();
             return false;
         }
@@ -119,8 +119,8 @@ public sealed class MaintenancePageToolCommand : ToolCommand
         catch (Exception ex) when (ex is HttpRequestException ||
                                    ex is OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {
-            StShared.WriteErrorLine(
-                $"The server switched {siteDomain}, but {address} can not be checked: {ex.Message}", true, _logger);
+            StShared.WriteErrorLine($"The server switched {siteDomain}, but {address} can not be checked: {ex.Message}",
+                true, _logger);
             return false;
         }
     }

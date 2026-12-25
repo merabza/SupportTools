@@ -44,7 +44,7 @@ is not extra.
 
 |Command|Purpose|
 |-|-|
-|`ProgPublisher`|Build a deployable package and upload it to the server|
+|`ProgPublisher`|Build a deployable package and upload it to the exchange storage; when the last package is newer than the last commit, it asks before building again|
 |`ProgramInstaller`|Install (or replace) the program package on the server|
 |`ProgramUpdater`|Combined build + install|
 |`HtmlUpdater` (Update Html)|`IsHtml` projects: zip `public_html`, upload it and mirror it into `HtmlDeployFolder` on the server|
@@ -86,7 +86,7 @@ the service.
 1. `Project Tools List` → `AppSettingsEncoder` — produces an encrypted
 `appsettings.json`
 2. `Project Tools List` → `ProgPublisher` — builds the project and
-uploads the artifact
+uploads the artifact (or keeps the last package when the code has not changed)
 3. `Project Tools List` → `ProgramInstaller` — installs the artifact on
 the target server
 4. `Project Tools List` → `AppSettingsInstaller` — pushes the encrypted

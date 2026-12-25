@@ -107,8 +107,7 @@ public sealed class SelectServerAllowToolsCliMenuCommandTests : IDisposable
             Enum.GetNames<EProjectServerTools>().Where(x =>
                 x is not (nameof(EProjectServerTools.HtmlUpdater) or nameof(EProjectServerTools.HtmlDownloader)
                     or nameof(EProjectServerTools.MaintenancePageTurnOn)
-                    or nameof(EProjectServerTools.MaintenancePageTurnOff))),
-            offered!.Keys);
+                    or nameof(EProjectServerTools.MaintenancePageTurnOff))), offered!.Keys);
         Assert.True(offered[nameof(EProjectServerTools.ProgramUpdater)]);
         Assert.False(offered[nameof(EProjectServerTools.ServiceStarter)]);
     }

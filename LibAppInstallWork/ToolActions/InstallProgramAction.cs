@@ -17,11 +17,11 @@ namespace LibAppInstallWork.ToolActions;
 
 public sealed class InstallProgramAction : ToolAction
 {
-    private readonly Func<string, bool>? _confirmReinstall;
-    private readonly bool _forceInstall;
     private readonly string _appName;
+    private readonly Func<string, bool>? _confirmReinstall;
     private readonly string _environmentName;
     private readonly FileStorageData _fileStorageForDownload;
+    private readonly bool _forceInstall;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly InstallerBaseParameters _installerBaseParameters;
     private readonly ILogger _logger;
@@ -38,8 +38,7 @@ public sealed class InstallProgramAction : ToolAction
         InstallerBaseParameters installerBaseParameters, string programArchiveDateMask, string programArchiveExtension,
         string parametersFileDateMask, string parametersFileExtension, FileStorageData fileStorageForDownload,
         string projectName, string environmentName, string? spaEnvMode, bool forceInstall,
-        Func<string, bool>? confirmReinstall, bool useConsole) : base(logger, "Install service", null, null,
-        useConsole)
+        Func<string, bool>? confirmReinstall, bool useConsole) : base(logger, "Install service", null, null, useConsole)
     {
         _spaEnvMode = spaEnvMode;
         _forceInstall = forceInstall;

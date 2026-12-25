@@ -164,7 +164,8 @@ public sealed class MaintenancePageToolCommandTests : IDisposable
         (string? folder, _) = HtmlUpdaterParameters.FindPublicHtmlFolder(_environment.Parameters,
             UpdaterTestEnvironment.ProjectName);
         IReadOnlyList<string> gitFolders = BuiltPackageReuseParameters.Create(_environment.Parameters,
-            UpdaterTestEnvironment.ProjectName, _project, GitProjectsModel.Create(null, _environment.Parameters.GitProjects)).GitFolders;
+            UpdaterTestEnvironment.ProjectName, _project,
+            GitProjectsModel.Create(null, _environment.Parameters.GitProjects)).GitFolders;
 
         Assert.Null(folder);
         Assert.Equal("Repo", Path.GetFileName(Assert.Single(gitFolders)));

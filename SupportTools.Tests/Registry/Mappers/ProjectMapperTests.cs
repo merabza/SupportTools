@@ -372,8 +372,7 @@ public sealed class ProjectMapperTests
         ];
 
         // Assert
-        Assert.Equal(
-        [
+        Assert.Equal([
             "ProjectModel.DevDatabaseDirectConnectionName", "ProjectModel.ProdCopyDatabaseDirectConnectionName",
             "RouteClassModel.Version"
         ], result);

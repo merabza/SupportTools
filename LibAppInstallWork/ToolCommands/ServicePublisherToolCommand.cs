@@ -1,8 +1,10 @@
 //Created by ProjectMainClassCreator at 12/22/2020 19:46:17
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using AppCliTools.CliParameters;
+using LibAppInstallWork.BuiltPackages;
 using LibAppInstallWork.ToolActions;
 using LibAppInstallWork.ToolCommands.AppSettingsEncoder;
 using LibAppInstallWork.ToolCommands.AppSettingsPreparer;
@@ -20,13 +22,24 @@ public sealed class ServicePublisherToolCommand : ToolCommand
     private const string ActionDescription = "Publishing Service";
     private readonly AppSettingsEncoderParameters? _appSettingsEncoderParameters;
     private readonly AppSettingsPreparerParameters _appSettingsPreparerParameters;
+    private readonly Func<string, bool> _confirmRebuild;
     private readonly ILogger _logger;
 
     public ServicePublisherToolCommand(ILogger logger, ProgramPublisherParameters parameters,
         AppSettingsPreparerParameters appSettingsPreparerParameters,
         AppSettingsEncoderParameters? appSettingsEncoderParametersForPublish, IParametersManager parametersManager) :
-        base(logger, ActionName, parameters, parametersManager, ActionDescription)
+        this(logger, parameters, appSettingsPreparerParameters, appSettingsEncoderParametersForPublish,
+            parametersManager, RebuildQuestion.Ask)
     {
+    }
+
+    //აუცილებელი დაბილდვის კითხვა პარამეტრადაა გამოტანილი, რომ ტესტებმა კონსოლი არ წაიკითხონ
+    internal ServicePublisherToolCommand(ILogger logger, ProgramPublisherParameters parameters,
+        AppSettingsPreparerParameters appSettingsPreparerParameters,
+        AppSettingsEncoderParameters? appSettingsEncoderParametersForPublish, IParametersManager parametersManager,
+        Func<string, bool> confirmRebuild) : base(logger, ActionName, parameters, parametersManager, ActionDescription)
+    {
+        _confirmRebuild = confirmRebuild;
         _logger = logger;
         _appSettingsPreparerParameters = appSettingsPreparerParameters;
         _appSettingsEncoderParameters = appSettingsEncoderParametersForPublish;
@@ -36,13 +49,14 @@ public sealed class ServicePublisherToolCommand : ToolCommand
 
     protected override async ValueTask<bool> RunAction(CancellationToken cancellationToken = default)
     {
-        //1. შევქმნათ საინსტალაციო პაკეტი და ავტვირთოთ ფაილსაცავში
+        //1. შევქმნათ საინსტალაციო პაკეტი და ავტვირთოთ ფაილსაცავში (თუ ბოლო პაკეტი ახალია, მხოლოდ თანხმობის შემთხვევაში)
         var createPackageAndUpload = new CreatePackageAndUpload(_logger, ProgramPublisherParameters.ProjectName,
             ProgramPublisherParameters.MainProjectFileName, ProgramPublisherParameters.ServerInfo,
             ProgramPublisherParameters.WorkFolder, ProgramPublisherParameters.DateMask,
             ProgramPublisherParameters.Runtime, ProgramPublisherParameters.RedundantFileNames,
             ProgramPublisherParameters.UploadTempExtension, ProgramPublisherParameters.FileStorageForExchange,
-            ProgramPublisherParameters.SmartSchemaForLocal, ProgramPublisherParameters.SmartSchemaForExchange);
+            ProgramPublisherParameters.SmartSchemaForLocal, ProgramPublisherParameters.SmartSchemaForExchange,
+            ProgramPublisherParameters.BuiltPackageReuse, _confirmRebuild);
         if (!await createPackageAndUpload.Run(cancellationToken))
         {
             return false;

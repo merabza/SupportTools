@@ -32,7 +32,8 @@ public sealed class MaintenanceGitNameFieldEditor : FieldEditor<string>
     public override ValueTask UpdateField(string? recordKey, object recordForUpdate,
         CancellationToken cancellationToken = default)
     {
-        List<string> gitNames = [.. GetValue<List<string>?>(recordForUpdate, nameof(ProjectModel.GitProjectNames)) ?? []];
+        List<string> gitNames =
+            [.. GetValue<List<string>?>(recordForUpdate, nameof(ProjectModel.GitProjectNames)) ?? []];
         gitNames.Sort(StringComparer.OrdinalIgnoreCase);
 
         var gitsMenuSet = new CliMenuSet();

@@ -29,6 +29,7 @@ public sealed class CreatePackageAndUpload : ToolAction
 {
     private readonly BuiltPackageReuseParameters? _builtPackageReuse;
     private readonly Func<string, bool> _confirm;
+    private readonly Func<string, bool>? _confirmRebuild;
     private readonly string _dateMask;
     private readonly FileStorageData _exchangeFileStorage;
     private readonly ILogger _logger;
@@ -46,13 +47,13 @@ public sealed class CreatePackageAndUpload : ToolAction
     public CreatePackageAndUpload(ILogger logger, string projectName, string mainProjectFileName,
         ServerInfoModel serverInfo, string workFolder, string dateMask, string runtime, List<string> redundantFileNames,
         string uploadTempExtension, FileStorageData exchangeFileStorage, SmartSchema smartSchemaForLocal,
-        SmartSchema uploadSmartSchema, BuiltPackageReuseParameters? builtPackageReuse = null) : this(logger,
-        projectName, mainProjectFileName, serverInfo, workFolder, dateMask, runtime, redundantFileNames,
-        uploadTempExtension, exchangeFileStorage, smartSchemaForLocal, uploadSmartSchema,
-        question => Inputer.InputBool(question, false, false),
+        SmartSchema uploadSmartSchema, BuiltPackageReuseParameters? builtPackageReuse = null,
+        Func<string, bool>? confirmRebuild = null) : this(logger, projectName, mainProjectFileName, serverInfo,
+        workFolder, dateMask, runtime, redundantFileNames, uploadTempExtension, exchangeFileStorage,
+        smartSchemaForLocal, uploadSmartSchema, question => Inputer.InputBool(question, false, false),
         (runtime, outputFolderPath, projectFileName, assemblyVersion, spaMode) => new DotnetProcessor(logger, true)
             .PublishRelease(runtime, outputFolderPath, projectFileName, assemblyVersion, spaMode).IsSuccess,
-        builtPackageReuse)
+        builtPackageReuse, confirmRebuild)
     {
     }
 
@@ -62,9 +63,11 @@ public sealed class CreatePackageAndUpload : ToolAction
         string uploadTempExtension, FileStorageData exchangeFileStorage, SmartSchema smartSchemaForLocal,
         SmartSchema uploadSmartSchema, Func<string, bool> confirm,
         Func<string, string, string, string, string?, bool> publishRelease,
-        BuiltPackageReuseParameters? builtPackageReuse = null) : base(logger, "Program Publisher", null, null)
+        BuiltPackageReuseParameters? builtPackageReuse = null, Func<string, bool>? confirmRebuild = null) : base(logger,
+        "Program Publisher", null, null)
     {
         _confirm = confirm;
+        _confirmRebuild = confirmRebuild;
         _publishRelease = publishRelease;
         _builtPackageReuse = builtPackageReuse;
         _logger = logger;
@@ -82,6 +85,9 @@ public sealed class CreatePackageAndUpload : ToolAction
     }
 
     public string? AssemblyVersion { get; private set; }
+
+    //{ProjectName}-{Runtime}-[{SpaEnvMode}-]: სერვერისა და გარემოს სახელის გარეშე
+    private string PackagePrefix => ProgramArchiveName.GetPrefix(_projectName, _runtime, _serverInfo.SpaEnvMode);
 
     protected override async ValueTask<bool> RunAction(CancellationToken cancellationToken = default)
     {
@@ -308,10 +314,11 @@ public sealed class CreatePackageAndUpload : ToolAction
         return true;
     }
 
-    //Program Updater: თუ ამავე runtime-ისა და SpaEnvMode-ის უკვე დაბილდული პაკეტი (ფაილსაცავში ყველაზე ახალი)
-    //პროექტის git-ების ბოლო commit-ზე ახალია და დაუკომიტებელი ცვლილებები არ არის, ბილდი და ატვირთვა აღარ კეთდება:
+    //Program Updater და Prog Publisher: თუ ამავე runtime-ისა და SpaEnvMode-ის უკვე დაბილდული პაკეტი
+    //(ფაილსაცავში ყველაზე ახალი) პროექტის git-ების ბოლო commit-ზე ახალია და დაუკომიტებელი ცვლილებები არ არის, ბილდი და ატვირთვა აღარ კეთდება:
     //პაკეტის სახელში სერვერის სახელი არ არის, ამიტომ ერთი ატვირთული პაკეტი ყველა სერვერს ემსახურება.
-    //AssemblyVersion (ვერსიის შემოწმებისთვის) პაკეტის DLL-იდან იკითხება. false - პაკეტი თავიდან უნდა დაიბილდოს
+    //AssemblyVersion (ვერსიის შემოწმებისთვის) პაკეტის DLL-იდან იკითხება. false - პაკეტი თავიდან უნდა დაიბილდოს.
+    //_confirmRebuild (Prog Publisher) ასეთ დროს აუცილებელ დაბილდვას ეკითხება მომხმარებელს; null - კითხვა არ ისმება
     private bool TryReuseBuiltPackage(BuiltPackageReuseParameters reuse, string archiveFileExtension)
     {
         string? reason = reuse.GitFoldersError;
@@ -377,6 +384,14 @@ public sealed class CreatePackageAndUpload : ToolAction
                 return false;
             }
 
+            if (_confirmRebuild is not null &&
+                _confirmRebuild(
+                    $"Package {package.FileName} (version {assemblyVersion}) is newer than the last commit. Build it again anyway?"))
+            {
+                _logger.LogInformation("Building the package: the user asked to build it again");
+                return false;
+            }
+
             AssemblyVersion = assemblyVersion;
             if (_logger.IsEnabled(LogLevel.Information))
             {
@@ -392,9 +407,6 @@ public sealed class CreatePackageAndUpload : ToolAction
             File.Delete(localFileFullName);
         }
     }
-
-    //{ProjectName}-{Runtime}-[{SpaEnvMode}-]: სერვერისა და გარემოს სახელის გარეშე
-    private string PackagePrefix => ProgramArchiveName.GetPrefix(_projectName, _runtime, _serverInfo.SpaEnvMode);
 
     //მთავარი პროექტის DLL-ის ვერსია პაკეტიდან; null, როცა DLL არ არის ან არ იკითხება
     private string? ReadAssemblyVersion(string zipFileFullName)

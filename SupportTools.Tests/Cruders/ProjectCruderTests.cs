@@ -116,8 +116,7 @@ public sealed class ProjectCruderTests
         List<FieldEditor> fieldEditors = GetFieldEditors(CreateSut());
 
         // Assert
-        Assert.Equal(
-            [
+        Assert.Equal([
                 nameof(ProjectModel.DevDatabaseDirectConnectionName),
                 nameof(ProjectModel.ProdCopyDatabaseDirectConnectionName)
             ],

@@ -130,8 +130,8 @@ public sealed partial class DatabaseMigrationCreatorMigrationToolCommand : Migra
 
         _logger.LogInformation("Update Database for Initial");
         //ბაზის განახლება
-        if (_dotnetProcessor.EfUpdateDatabaseByMigration(dbContextName,
-                migrationStartupProjectFilePath, migrationProjectFileName, efConnectionString).IsFailure)
+        if (_dotnetProcessor.EfUpdateDatabaseByMigration(dbContextName, migrationStartupProjectFilePath,
+                migrationProjectFileName, efConnectionString).IsFailure)
         {
             return false;
         }
@@ -156,10 +156,8 @@ public sealed partial class DatabaseMigrationCreatorMigrationToolCommand : Migra
 
         _logger.LogInformation("Create sql Migration");
         //ბაზის sql მიგრაციის დაწყება
-        if (_dotnetProcessor
-            .EfAddDatabaseMigration("Sql", dbContextName, migrationStartupProjectFilePath, migrationProjectFileName,
-                efConnectionString)
-            .IsFailure)
+        if (_dotnetProcessor.EfAddDatabaseMigration("Sql", dbContextName, migrationStartupProjectFilePath,
+                migrationProjectFileName, efConnectionString).IsFailure)
         {
             return false;
         }
@@ -197,10 +195,8 @@ public sealed partial class DatabaseMigrationCreatorMigrationToolCommand : Migra
 
         _logger.LogInformation("Update Database for sql Migration");
         //ბაზის განახლება
-        return _dotnetProcessor
-            .EfUpdateDatabaseByMigration(dbContextName, migrationStartupProjectFilePath, migrationProjectFileName,
-                efConnectionString)
-            .IsSuccess;
+        return _dotnetProcessor.EfUpdateDatabaseByMigration(dbContextName, migrationStartupProjectFilePath,
+            migrationProjectFileName, efConnectionString).IsSuccess;
     }
 
     [GeneratedRegex(@"partial class (\w+) : Migration")]

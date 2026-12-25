@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
 using LibAppInstallWork.Models;
@@ -62,7 +62,8 @@ public sealed class UpdaterToolCommandsTests : IDisposable
         // Assert
         Assert.True(result);
         Assert.Contains(_environment.WebAgent.Requests, x => x.EndsWith("/projects/update", StringComparison.Ordinal));
-        Assert.Contains(_logger.Messages, x => x.Message.EndsWith("build and upload skipped", StringComparison.Ordinal));
+        Assert.Contains(_logger.Messages,
+            x => x.Message.EndsWith("build and upload skipped", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -182,7 +183,8 @@ public sealed class UpdaterToolCommandsTests : IDisposable
         // Assert
         Assert.False(result);
         Assert.Empty(_environment.WebAgent.Requests);
-        Assert.DoesNotContain(_logger.Messages, x => x.Message.EndsWith("build and upload skipped", StringComparison.Ordinal));
+        Assert.DoesNotContain(_logger.Messages,
+            x => x.Message.EndsWith("build and upload skipped", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -256,8 +258,9 @@ public sealed class UpdaterToolCommandsTests : IDisposable
         Assert.True(result);
         Assert.Equal(2, calls);
         Assert.Equal(
-            [$"The latest version of {UpdaterTestEnvironment.ProjectName}/{UpdaterTestEnvironment.EnvironmentName} is already installed. Reinstall it?"],
-            questions);
+        [
+            $"The latest version of {UpdaterTestEnvironment.ProjectName}/{UpdaterTestEnvironment.EnvironmentName} is already installed. Reinstall it?"
+        ], questions);
         string[] bodies = UpdateBodies("/projects/update");
         Assert.Contains("\"ForceInstall\":false", bodies[0], StringComparison.Ordinal);
         Assert.Contains("\"ForceInstall\":true", bodies[1], StringComparison.Ordinal);
@@ -285,7 +288,7 @@ public sealed class UpdaterToolCommandsTests : IDisposable
     {
         // Arrange
         _environment.WebAgent.Respond(UpdatePath, () => (HttpStatusCode.OK, AlreadyInstalledBody));
-        ProgramUpdaterToolCommand sut = await CreateProgramUpdater(null);
+        ProgramUpdaterToolCommand sut = await CreateProgramUpdater();
 
         // Act
         bool result = await sut.Run();
@@ -313,7 +316,8 @@ public sealed class UpdaterToolCommandsTests : IDisposable
         string[] bodies = UpdateBodies("/projects/updateservice");
         Assert.Single(bodies);
         Assert.Contains("\"ForceInstall\":false", bodies[0], StringComparison.Ordinal);
-        Assert.Contains(_environment.WebAgent.Requests, x => x.EndsWith("/getversion/5051/v1", StringComparison.Ordinal));
+        Assert.Contains(_environment.WebAgent.Requests,
+            x => x.EndsWith("/getversion/5051/v1", StringComparison.Ordinal));
     }
 
     [Fact]

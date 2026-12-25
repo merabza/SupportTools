@@ -179,7 +179,8 @@ public sealed class DatabaseMigrationToolCommandsTests : IDisposable
     {
         // Arrange
         AddSqlFolder();
-        _runner.OnRun = arguments => WriteSqlMigration(arguments, "public partial class _20260102000000_Sql : Migration");
+        _runner.OnRun = arguments =>
+            WriteSqlMigration(arguments, "public partial class _20260102000000_Sql : Migration");
 
         // Act
         bool result = await CreateCreator().Run(CancellationToken.None);

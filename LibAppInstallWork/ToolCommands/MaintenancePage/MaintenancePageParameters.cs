@@ -42,7 +42,8 @@ public sealed class MaintenancePageParameters : IParameters
         if (!MaintenancePageSwitcher.IsValidSiteDomain(siteDomain))
         {
             StShared.WriteErrorLine(
-                $"Site Domain of server {serverInfo.GetItemKey()} must be a lower-case domain name, like app.example.ge", true);
+                $"Site Domain of server {serverInfo.GetItemKey()} must be a lower-case domain name, like app.example.ge",
+                true);
             return null;
         }
 

@@ -19,12 +19,12 @@ namespace LibAppInstallWork.ToolActions;
 
 public sealed class InstallServiceAction : ToolAction
 {
-    private readonly Func<string, bool>? _confirmReinstall;
-    private readonly bool _forceInstall;
     private readonly string _appName;
     private readonly string _appSettingsJsonFileName;
+    private readonly Func<string, bool>? _confirmReinstall;
     private readonly string _environmentName;
     private readonly FileStorageData _fileStorageForDownload;
+    private readonly bool _forceInstall;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly InstallerBaseParameters _installerBaseParameters;
     private readonly ILogger _logger;

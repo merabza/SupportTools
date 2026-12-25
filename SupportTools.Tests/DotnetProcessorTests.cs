@@ -103,6 +103,25 @@ public sealed class DotnetProcessorTests
     private static string BuildLogFile =>
         Path.Combine(Path.GetTempPath(), "SupportTools", "BuildLogs", "LastBuild.log");
 
+    public static TheoryData<string, Func<DotnetProcessor, string?, Result>, string> EfCommands =>
+        new()
+        {
+            {
+                "drop database", (x, c) => x.EfDropDatabase("AppDbContext", "Start.csproj", "Db.csproj", c),
+                "ef database drop --force --context AppDbContext --startup-project Start.csproj --project Db.csproj"
+            },
+            {
+                "add migration",
+                (x, c) => x.EfAddDatabaseMigration("Initial", "AppDbContext", "Start.csproj", "Db.csproj", c),
+                "ef migrations add \"Initial\" --context AppDbContext --startup-project Start.csproj --project Db.csproj"
+            },
+            {
+                "update database",
+                (x, c) => x.EfUpdateDatabaseByMigration("AppDbContext", "Start.csproj", "Db.csproj", c),
+                "ef database update --context AppDbContext --startup-project Start.csproj --project Db.csproj"
+            }
+        };
+
     [Theory]
     [InlineData(false, false, "build App.slnx \"-flp:LogFile=C:\\Temp\\LastBuild.log;Verbosity=quiet;Summary\"")]
     [InlineData(true, false,
@@ -228,25 +247,6 @@ public sealed class DotnetProcessorTests
         Assert.Empty(_runner.Runs);
         Assert.Same(_runner.Result, result);
     }
-
-    public static TheoryData<string, Func<DotnetProcessor, string?, Result>, string> EfCommands =>
-        new()
-        {
-            {
-                "drop database", (x, c) => x.EfDropDatabase("AppDbContext", "Start.csproj", "Db.csproj", c),
-                "ef database drop --force --context AppDbContext --startup-project Start.csproj --project Db.csproj"
-            },
-            {
-                "add migration",
-                (x, c) => x.EfAddDatabaseMigration("Initial", "AppDbContext", "Start.csproj", "Db.csproj", c),
-                "ef migrations add \"Initial\" --context AppDbContext --startup-project Start.csproj --project Db.csproj"
-            },
-            {
-                "update database",
-                (x, c) => x.EfUpdateDatabaseByMigration("AppDbContext", "Start.csproj", "Db.csproj", c),
-                "ef database update --context AppDbContext --startup-project Start.csproj --project Db.csproj"
-            }
-        };
 
     //the connection string holds a password, so it goes only through the environment
     [Theory]

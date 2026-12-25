@@ -33,7 +33,6 @@ public sealed class MaintenancePageTurnOnToolCommandFactoryStrategy : IToolComma
             strategyParameters.ServerInfo, true, cancellationToken);
         return maintenancePageParameters is null
             ? null
-            : new MaintenancePageToolCommand(_logger, _httpClientFactory, maintenancePageParameters,
-                parametersManager);
+            : new MaintenancePageToolCommand(_logger, _httpClientFactory, maintenancePageParameters, parametersManager);
     }
 }
